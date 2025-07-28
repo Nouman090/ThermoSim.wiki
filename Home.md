@@ -1,1 +1,1 @@
-Welcome to the ThermoSim wiki!
+Welcome to the ThermoSim.
