@@ -113,6 +113,3 @@ print(f"Cycle Efficiency: {ORC_efficiency} %")
 ```
 ## Tips
 * You can add this `Model.Point_print()` after every component to fidn which state point is solved.
-# License
-
-MIT
