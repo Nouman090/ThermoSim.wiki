@@ -538,10 +538,10 @@ print(hx)
 | 'Condenser' | Used to reject heat and condense a vapor into a liquid. | Found in power plants and cooling systems. |
 | 'SimpleHEX' | Generic heat exchanger used for basic heat transfer calculations. | Suitable for educational purposes or simple simulations. |
 
-# PCM (Phase Change Material) 
+## **5. TES (Thermal Energy Storage)**
 
 
-The `PCM` component models a **phase change material energy storage system** that exchanges heat with two fluid streams — one for charging and one for discharging. It is designed to simulate how thermal energy is **stored during melting (charging)** and **released during solidification (discharging)** at a constant melting temperature.
+The `TES` component models a **phase change material energy storage system** that exchanges heat with two fluid streams — one for charging and one for discharging. It is designed to simulate how thermal energy is **stored during melting (charging)** and **released during solidification (discharging)** at a constant melting temperature.
 
 This component is especially useful for modeling **thermal energy storage** systems used in renewable energy integration, waste heat recovery, or HVAC load balancing.
 
@@ -630,3 +630,40 @@ pcm.Charge="Discharging"
 # after change the Charge parameter we have to calculate the whole pcm module again.
 pcm.Cal()
 print(pcm)
+
+## **6. Mixer (Mixing Chamber)**
+
+The `Mixer` component represents a direct-contact mixing chamber where multiple fluid streams combine into a single outlet stream. This is commonly used to model direct-contact feedwater heaters or pipe junctions.
+
+### Thermodynamic Assumptions
+* **Adiabatic:** No heat is transferred to or from the surroundings.
+* **Isobaric:** The mixing process occurs at a constant pressure. If the outlet pressure is not explicitly defined, the model assumes the mixing pressure is equal to the pressure of the **first** inlet state provided in the list.
+* **Conservation:** Total mass and total energy are conserved ($m_{out} = \sum m_{in}$ and $m_{out}h_{out} = \sum m_{in}h_{in}$).
+
+### Initialization Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `Model` | `ThermodynamicModel` | The main model instance this component belongs to. |
+| `ID` | `str` | A unique identifier for the component (e.g., `"FWH_Mixer"`). |
+| `In_states` | `list[str]` | A list of the string names of the inlet state points. |
+| `Out_state` | `str` | The string name of the mixed outlet state point. |
+| `Calculate` | `bool` | Optional. If `True`, solves the component immediately upon initialization. Default is `False`. |
+
+### Example Usage
+
+```python
+# Define inlet streams
+model.add_point(fluid="Water", StatePointName="Cold_Return", Mass_flowrate=2.0, P=10e5, T=373.15)
+model.add_point(fluid="Water", StatePointName="Hot_Return", Mass_flowrate=3.0, P=10e5, T=423.15)
+
+# Define an empty outlet stream
+model.add_point(fluid="Water", StatePointName="Mixed_Flow")
+
+# Initialize the Mixer
+mixer = Mixer(
+    Model=model, 
+    ID="FWH_Mixer", 
+    In_states=["Cold_Return", "Hot_Return"], 
+    Out_state="Mixed_Flow"
+)
