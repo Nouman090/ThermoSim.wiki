@@ -17,7 +17,7 @@ The **Turbine** component in the **ThermoSim** module models the process of ener
 
 ---
 
-## **Constructor and Arguments**
+### **Constructor and Arguments**
 
 The **Turbine** class is initialized using the following constructor
 ```
@@ -39,7 +39,7 @@ def __init__(self, Model, ID, In_state, Out_state, n_isen=1, n_mech=1, Calculate
 
 * **Calculate** (default \= False): A boolean flag to specify whether to immediately calculate turbine properties upon initialization (set to `True` for automatic calculation).
 
-## **Attributes**
+### **Attributes**
 
 * **self.Type**: A string indicating the component type (`'Turbine'`).
 
@@ -60,15 +60,15 @@ def __init__(self, Model, ID, In_state, Out_state, n_isen=1, n_mech=1, Calculate
 * **self.Solution\_Status**: A boolean indicating whether the solution has been successfully calculated (`True` or `False`).
 ---
 
-## **The `Calc()` Method**
+### **The `Calc()` Method**
 
 The **`Calc()`** method calculates the outlet or inlet properties based on the known inlet or outlet state and the turbine's efficiencies.
 
 The work extracted by the turbine is calculated based on the **mass flow rate**, **enthalpy difference**, and the **mechanical efficiency**.
 
-## **Example Usage:**
+### **Example Usage:**
 
-### **Scenario 1: Known Inlet, Unknown Outlet**
+#### **Scenario 1: Known Inlet, Unknown Outlet**
 
 In this scenario, we know the inlet properties (pressure, temperature) and want to calculate the outlet properties.
 
@@ -93,7 +93,7 @@ print("Inlet State Properties:", model.Point['1'])
 print("Outlet State Properties:", model.Point['2'])
 ```
 
-### **Scenario 2: Known Outlet, Unknown Inlet**
+#### **Scenario 2: Known Outlet, Unknown Inlet**
 
 In this scenario, we know the outlet properties and want to calculate the inlet properties.
 
@@ -119,7 +119,7 @@ print("Outlet State Properties:", model.Point['2'])
 ```
 ---
 
-## **Summary of Key Attributes:**
+### **Summary of Key Attributes:**
 
 | Attribute | Description |
 | :---- | :---- |
@@ -132,7 +132,7 @@ print("Outlet State Properties:", model.Point['2'])
 | **work** | Work extracted by the turbine (J/s or Watts) |
 | **Solution\_Status** | Boolean indicating if the solution was successfully calculated |
 
-# **2. Pump**
+## **2. Pump**
 
 The **Pump** component in the **ThermoSim** module models the process of increasing the pressure of a fluid. Pumps are widely used in fluid circulation systems to ensure that fluids flow through various parts of a thermodynamic system, such as heat exchangers, turbines, or other components. The pump performs work on the fluid, increasing its pressure and potentially its temperature.
 
@@ -146,7 +146,7 @@ The **Pump** component in the **ThermoSim** module models the process of increas
 
 ---
 
-## **Constructor and Arguments**
+### **Constructor and Arguments**
 
 The **Pump** class is initialized using the following constructor:
 ```
@@ -169,7 +169,7 @@ def __init__(self, Model, ID, In_state, Out_state, n_isen=1, n_mech=1, Calculate
 
 * **Calculate** (default \= False): A boolean flag to specify whether to immediately perform calculations upon initialization (set to `True` for automatic calculation).
 
-## **Attributes**
+### **Attributes**
 
 * **self.Type**: A string indicating the component type (`'Pump'`).
 
@@ -191,9 +191,9 @@ def __init__(self, Model, ID, In_state, Out_state, n_isen=1, n_mech=1, Calculate
 
 
 
-## **Example Usage:**
+### **Example Usage:**
 
-### **Scenario 1: Known Inlet, Unknown Outlet**
+#### **Scenario 1: Known Inlet, Unknown Outlet**
 
 In this scenario, we know the properties of the **inlet** state (e.g., pressure, temperature), and we want to calculate the properties of the **outlet** state based on the pump's performance.
 
@@ -220,7 +220,7 @@ print("Inlet State Properties:", model.Point['1'])
 print("Outlet State Properties:", model.Point['2'])
 ```
 
-### **Scenario 2: Known Outlet, Unknown Inlet**
+#### **Scenario 2: Known Outlet, Unknown Inlet**
 
 In this scenario, we know the properties of the **outlet** state (e.g., pressure, temperature), and we want to calculate the properties of the **inlet** state based on the pump's performance.
 
@@ -249,7 +249,7 @@ print("Outlet State Properties:", model.Point['2'])
 ```
 ---
 
-## **Summary of Key Attributes:**
+### **Summary of Key Attributes:**
 
 | Attribute | Description |
 | :---- | :---- |
@@ -263,7 +263,7 @@ print("Outlet State Properties:", model.Point['2'])
 | **Solution\_Status** | Boolean indicating if the solution was successfully calculated |
 
 ---
-# **3. Pipe**
+## **3. Pipe**
 
 The **Pipe** component in the **ThermoSim** module models the flow of a fluid through a pipe. Pipes are essential elements in fluid systems, influencing the fluid’s pressure and temperature changes as it flows through. The **Pipe** component calculates the **pressure drop** and **temperature drop** across the pipe based on the fluid’s flow properties.
 
@@ -277,7 +277,7 @@ The **Pipe** component in the **ThermoSim** module models the flow of a fluid th
 
 ---
 
-## **Constructor and Arguments**
+### **Constructor and Arguments**
 
 The **Pipe** class is initialized using the following constructor:
 
@@ -301,7 +301,7 @@ def __init__(self, Model, ID, In_state, Out_state, Pressure_drop=0, Temperature_
 
 * **Calculate** (default \= False): A boolean flag to specify whether to immediately perform calculations upon initialization (set to `True` for automatic calculation).
 
-## **Attributes**
+### **Attributes**
 
 * **self.Type**: A string indicating the component type (`'Pipe'`).
 
@@ -323,7 +323,7 @@ def __init__(self, Model, ID, In_state, Out_state, Pressure_drop=0, Temperature_
 
 ---
 
-## **The `Cal()` Method**
+### **The `Cal()` Method**
 
 The **`Cal()`** method performs the necessary calculations for the **Pipe** component, including the **mass flow rate**, **pressure drop**, and **temperature drop** across the pipe.
 
@@ -374,7 +374,7 @@ print("Outlet State Properties:", model.Point['2'])
 
 ---
 
-## **Summary of Key Attributes:**
+### **Summary of Key Attributes:**
 
 | Attribute | Description |
 | :---- | :---- |
@@ -388,14 +388,14 @@ print("Outlet State Properties:", model.Point['2'])
 | **In** | Inlet state object (`Model.Point[In_state]`) |
 | **Out** | Outlet state object (`Model.Point[Out_state]`) |
 
-# **4. Heat Exchanger**
+## **4. Heat Exchanger**
 
 
 The HeatExchanger class in the **ThermoSim** module simulates the thermal exchange between two fluid streams—hot and cold—within a heat exchanger. It computes the heat transfer from the hot fluid to the cold fluid, adjusting the outlet conditions based on the type of heat exchanger (e.g., evaporator, condenser, or double-pipe). The class also calculates the overall heat transfer coefficient (UA), effectiveness, and ensures proper energy balance.
 
 ---
 
-## **Constructor and Arguments**
+### **Constructor and Arguments**
 
 The HeatExchanger class is initialized using the following constructor:
 
@@ -419,7 +419,7 @@ def __init__(self, Model, ID, PPT, HEX_type, Hot_In_state, Hot_Out_state, Cold_I
 * **PPT\_graph (default \= False):** Boolean flag to plot the temperature profiles of the hot and cold fluids.  
 * **Calculate (default \= False):** If set to `True`, the calculations are immediately performed upon initialization using the `Cal()` method.
 
-## **Attributes**
+### **Attributes**
 
 * **self.ID:** The unique identifier for the heat exchanger component.  
 * **self.Type:** Always set to `"HeatExchanger"`.  
@@ -434,7 +434,7 @@ def __init__(self, Model, ID, PPT, HEX_type, Hot_In_state, Hot_Out_state, Cold_I
 * **self.UA:** Overall heat transfer coefficient times area (if applicable).  
 
 ---
-## **Example Usage**
+### **Example Usage**
 
 ### **Scenario: Known Hot Fluid Conditions, Calculate Cold Fluid**
 ```
@@ -455,7 +455,7 @@ print(hx)
 ```
 ---
 
-## **Key Notes**
+### **Key Notes**
 * For all cases counter-flow heat exchanger is considered.
 * Mass flow rates must be provided for either the hot or cold fluids. If one is missing, it will be inferred from the other sufficient parameters are given.  
 * The PPT (Pinch Point Temperature) is critical for determining the minimum temperature difference between the hot and cold fluids. it acts as a constrain.  
@@ -464,7 +464,7 @@ print(hx)
 
 ---
 
-## **Summary of Key Attributes**
+### **Summary of Key Attributes**
 
 | Attribute | Description |
 | :---- | :---- |
@@ -529,7 +529,7 @@ hx = model.HeatExchanger(model, 'HE1', PPT=5, HEX_type='SimpleHEX', Hot_In_state
 print(hx) 
 ```
 
-## **Summary of HEX\_type Values:**
+### **Summary of HEX\_type Values:**
 
 | HEX\_type | Description | Use Case |
 | :---- | :---- | :---- |
@@ -545,7 +545,7 @@ The `TES` component models a **phase change material energy storage system** tha
 
 This component is especially useful for modeling **thermal energy storage** systems used in renewable energy integration, waste heat recovery, or HVAC load balancing.
 
-## Constructor and Arguments
+### Constructor and Arguments
 
 ```python
 def __init__(self, Model, ID, PPT, Charge, T_melt, Hot_In_state, Hot_Out_state,
@@ -572,7 +572,7 @@ def __init__(self, Model, ID, PPT, Charge, T_melt, Hot_In_state, Hot_Out_state,
 | **Capacity** *(optional)* | Energy capacity in Joules. |
 | **Calculate** *(optional)* | Run calculations immediately if `True`. |
 
-## Attributes
+### Attributes
 
 | Attribute           | Description |
 |---------------------|-------------|
@@ -585,14 +585,14 @@ def __init__(self, Model, ID, PPT, Charge, T_melt, Hot_In_state, Hot_Out_state,
 | **Heat_loss** | Amount of heat Loss |
 | **Solution\_Status** | Whether the calculations were successfully performed |
 
-## Charging Mode
+### Charging Mode
 
 - Hot fluid gives heat to PCM
 - PCM absorbs and stores energy
 - Heat loss is subtracted
 - Capacity = `Q × Charging_time`
 
-## Discharging Mode
+### Discharging Mode
 
 - PCM releases stored heat
 - Cold fluid absorbs energy
@@ -630,7 +630,7 @@ pcm.Charge="Discharging"
 # after change the Charge parameter we have to calculate the whole pcm module again.
 pcm.Cal()
 print(pcm)
-
+```
 ## **6. Mixer (Mixing Chamber)**
 
 The `Mixer` component represents a direct-contact mixing chamber where multiple fluid streams combine into a single outlet stream. This is commonly used to model direct-contact feedwater heaters or pipe junctions.
