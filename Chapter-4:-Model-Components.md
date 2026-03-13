@@ -667,3 +667,41 @@ mixer = Mixer(
     In_states=["Cold_Return", "Hot_Return"], 
     Out_state="Mixed_Flow"
 )
+
+## **7. Splitter (Flow Splitter)**
+
+The `Splitter` component divides a single incoming fluid stream into multiple outgoing streams based on specified mass fractions. This is used to model pipe branches, bleed steam lines to feedwater heaters, or bypass valves.
+
+### Thermodynamic Assumptions
+* **Isenthalpic & Isobaric:** The physical properties of the fluid do not change across the splitter. The temperature, pressure, specific enthalpy, and specific entropy of all outlet streams are identical to the inlet stream.
+* **Conservation:** Total mass is conserved (the sum of all split fractions must equal 1.0). If the provided fractions do not sum to 1.0, the component will issue a warning and automatically normalize them.
+
+### Initialization Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `Model` | `ThermodynamicModel` | The main model instance this component belongs to. |
+| `ID` | `str` | A unique identifier for the component (e.g., `"Steam_Splitter_1"`). |
+| `In_state` | `str` | The string name of the inlet state point. |
+| `Out_states` | `list[str]` | A list of the string names for the outgoing state points. |
+| `split_fractions`| `list[float]`| A list of decimal fractions corresponding to the outgoing streams (must sum to 1.0). |
+| `Calculate` | `bool` | Optional. If `True`, solves the component immediately upon initialization. Default is `False`. |
+
+### Example Usage
+
+```python
+# Define the main inlet stream (10 kg/s)
+model.add_point(fluid="Water", StatePointName="Main_Steam", Mass_flowrate=10.0, P=100e5, T=773.15)
+
+# Define empty outlet streams
+model.add_point(fluid="Water", StatePointName="To_Turbine")
+model.add_point(fluid="Water", StatePointName="To_Heater")
+
+# Initialize the Splitter (70% to turbine, 30% to heater)
+splitter = Splitter(
+    Model=model, 
+    ID="Steam_Splitter_1", 
+    In_state="Main_Steam", 
+    Out_states=["To_Turbine", "To_Heater"], 
+    split_fractions=[0.7, 0.3]
+)
