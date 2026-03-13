@@ -705,3 +705,50 @@ splitter = Splitter(
     Out_states=["To_Turbine", "To_Heater"], 
     split_fractions=[0.7, 0.3]
 )
+```
+
+## **8. Separator (Vapor-Liquid Separator)**
+
+The `Separator` component models an ideal flash drum that takes a two-phase fluid mixture and physically separates it into two distinct streams: a saturated vapor stream and a saturated liquid stream. It is commonly used in geothermal power plants, organic Rankine cycles with flash, or refrigeration cycles.
+
+### Thermodynamic Assumptions
+* **Isobaric:** The separation process occurs at constant pressure. $P_{in} = P_{vap} = P_{liq}$.
+* **Adiabatic:** No heat is transferred to or from the environment ($Q = 0$).
+* **Perfect Separation:** The vapor outlet is 100% saturated vapor ($Quality = 1.0$), and the liquid outlet is 100% saturated liquid ($Quality = 0.0$). There is no liquid entrainment in the vapor stream.
+* **Mass Balance:** The mass flow rates are determined by the inlet vapor quality ($x$):
+  * $\dot{m}_{vap} = \dot{m}_{in} \cdot x$
+  * $\dot{m}_{liq} = \dot{m}_{in} \cdot (1 - x)$
+
+### Initialization Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `Model` | `ThermodynamicModel` | The main model instance this component belongs to. |
+| `ID` | `str` | A unique identifier for the component (e.g., `"Flash_Drum_1"`). |
+| `In_state` | `str` | The string name of the 2-phase inlet state point. |
+| `Out_vap_state`| `str` | The string name of the saturated vapor outlet state point. |
+| `Out_liq_state`| `str` | The string name of the saturated liquid outlet state point. |
+| `Calculate` | `bool` | Optional. If `True`, solves the component immediately upon initialization. Default is `False`. |
+
+### Example Usage
+
+```python
+# 1. Define the 2-phase inlet stream (e.g., 10 kg/s at 5 Bar, 30% Vapor Quality)
+model.add_point(fluid="Water", StatePointName="Flash_Inlet", Mass_flowrate=10.0, P=5e5, Q=0.3)
+
+# 2. Define empty outlet streams
+model.add_point(fluid="Water", StatePointName="Saturated_Steam_Out")
+model.add_point(fluid="Water", StatePointName="Saturated_Water_Out")
+
+# 3. Initialize the Separator
+flash_drum = Separator(
+    Model=model, 
+    ID="Flash_Drum_1", 
+    In_state="Flash_Inlet", 
+    Out_vap_state="Saturated_Steam_Out", 
+    Out_liq_state="Saturated_Water_Out",
+    Calculate=True
+)
+
+# The 'Saturated_Steam_Out' stream will automatically have 3 kg/s flow at Q=1.0
+# The 'Saturated_Water_Out' stream will automatically have 7 kg/s flow at Q=0.0
