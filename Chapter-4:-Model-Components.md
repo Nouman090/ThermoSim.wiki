@@ -666,8 +666,8 @@ mixer = Mixer(
     ID="FWH_Mixer", 
     In_states=["Cold_Return", "Hot_Return"], 
     Out_state="Mixed_Flow"
-)```
-
+)
+```
 ## **7. Splitter (Flow Splitter)**
 
 The `Splitter` component divides a single incoming fluid stream into multiple outgoing streams based on specified mass fractions. This is used to model pipe branches, bleed steam lines to feedwater heaters, or bypass valves.
