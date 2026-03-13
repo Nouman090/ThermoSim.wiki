@@ -72,7 +72,7 @@ The work extracted by the turbine is calculated based on the **mass flow rate**,
 
 In this scenario, we know the inlet properties (pressure, temperature) and want to calculate the outlet properties.
 
-```
+```python
 import ThermoSim
 
 model = ThermoSim.ThermodynamicModel()
@@ -97,7 +97,7 @@ print("Outlet State Properties:", model.Point['2'])
 
 In this scenario, we know the outlet properties and want to calculate the inlet properties.
 
-```
+```python
 import ThermoSim
 
 model = ThermoSim.ThermodynamicModel()
@@ -198,7 +198,7 @@ def __init__(self, Model, ID, In_state, Out_state, n_isen=1, n_mech=1, Calculate
 In this scenario, we know the properties of the **inlet** state (e.g., pressure, temperature), and we want to calculate the properties of the **outlet** state based on the pump's performance.
 
 #### **Code:**
-```
+```python
 
 import ThermoSim
 
@@ -226,7 +226,7 @@ In this scenario, we know the properties of the **outlet** state (e.g., pressure
 
 #### **Code:**
 
-```
+```python
 
 import ThermoSim
 
@@ -351,7 +351,7 @@ The **`Cal()`** method performs the necessary calculations for the **Pipe** comp
 In this scenario, we know the properties of the **inlet** state (e.g., pressure, temperature) and want to calculate the properties of the **outlet** state based on the pipe’s performance.
 
 #### **Code:**
-```
+```python
 import ThermoSim
 
 model = ThermoSim.ThermodynamicModel()
@@ -437,7 +437,7 @@ def __init__(self, Model, ID, PPT, HEX_type, Hot_In_state, Hot_Out_state, Cold_I
 ### **Example Usage**
 
 ### **Scenario: Known Hot Fluid Conditions, Calculate Cold Fluid**
-```
+```python
 
 import ThermoSim
 
@@ -515,7 +515,7 @@ The `HEX_type` argument can take various values, including common configurations
 * This heat exchanger can be used where only one fluid is considered. For example we know the feed water inlet state of a boiler and heat transfer to the boiler, then it will calculate the outlet state. here we will provide the only cold fluid inlet state no need to provide the hot fluid info.
 
 * Example Usage:  
- ```
+ ```python
 import ThermoSim
 
 model = ThermoSim.ThermodynamicModel()
