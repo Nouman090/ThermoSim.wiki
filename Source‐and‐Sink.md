@@ -1,6 +1,3 @@
-
-# Source-and-Sink
-
 **Source** and **Sink** are boundary condition components that represent mass/energy entering or leaving the system. They do not perform any thermodynamic calculations; they simply track the energy flow rate.
 
 ## Source
