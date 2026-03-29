@@ -126,6 +126,4 @@ plotter.plot_hs_diagram(['1', '2', '3', '4', '1'])
 plotter.plot_exergy_bar(as_percentage=True)
 plotter.plot_exergy_pie()
 plotter.plot_energy_summary()
-```
-```
 
