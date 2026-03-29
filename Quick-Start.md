@@ -60,30 +60,29 @@ Model.add_point('water', '4', P=8e6)
 ```python
 # Turbine: expands from state 1 to state 2
 Turbine(Model, 'Turbine', In_state='1', Out_state='2',
-        n_isen=0.85, Calculate=True)
+        n_isen=0.85)
 
 # Condenser: rejects heat (SimpleHEX — no second fluid modelled)
 HeatExchanger(Model, 'Condenser', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=False,
               Hot_In_state='2', Hot_Out_state='3',
-              Cold_In_state=None, Cold_Out_state=None,
-              Calculate=True)
+              Cold_In_state=None, Cold_Out_state=None)
 
 # Pump: compresses from state 3 to state 4
 Pump(Model, 'Pump', In_state='3', Out_state='4',
-     n_isen=0.85, Calculate=True)
+     n_isen=0.85)
 
 # Boiler: adds heat (SimpleHEX)
 HeatExchanger(Model, 'Boiler', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=True,
               Hot_In_state=None, Hot_Out_state=None,
-              Cold_In_state='4', Cold_Out_state='1',
-              Calculate=True)
+              Cold_In_state='4', Cold_Out_state='1')
 ```
 
 ## Step 5: Print Results
 
 ```python
+Model.Solve()
 print(Model)
 ```
 
@@ -137,16 +136,17 @@ Model.add_point('water', '3', P=0.008e6, Q=0)
 Model.add_point('water', '4', P=8e6)
 
 # Add components
-Turbine(Model, 'Turbine', '1', '2', n_isen=0.85, Calculate=True)
+Turbine(Model, 'Turbine', '1', '2', n_isen=0.85)
 HeatExchanger(Model, 'Condenser', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=False, Hot_In_state='2', Hot_Out_state='3',
-              Cold_In_state=None, Cold_Out_state=None, Calculate=True)
-Pump(Model, 'Pump', '3', '4', n_isen=0.85, Calculate=True)
+              Cold_In_state=None, Cold_Out_state=None)
+Pump(Model, 'Pump', '3', '4', n_isen=0.85)
 HeatExchanger(Model, 'Boiler', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=True, Hot_In_state=None, Hot_Out_state=None,
-              Cold_In_state='4', Cold_Out_state='1', Calculate=True)
+              Cold_In_state='4', Cold_Out_state='1')
 
 # Results
+Model.Solve()
 Model.ModelSummary()
 Model.Point_print()
 
