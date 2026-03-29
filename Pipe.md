@@ -1,6 +1,3 @@
-
-# Pipe
-
 A **pipe** models pressure drop and/or temperature drop (heat loss) between two state points. It is a passive component with no work or phase change.
 
 ## Physics
