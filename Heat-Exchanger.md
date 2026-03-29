@@ -1,6 +1,3 @@
-
-# Heat-Exchanger
-
 A **heat exchanger** transfers thermal energy between two fluid streams (hot and cold sides). The package supports multiple HEX types with pinch-point constraints, effectiveness methods, and detailed temperature profile analysis.
 
 ## HEX Types
