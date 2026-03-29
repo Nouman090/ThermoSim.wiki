@@ -1,4 +1,4 @@
-```markdown
+
 # Plotting
 
 All visualisation is handled by the `CyclePlotter` class, completely 
