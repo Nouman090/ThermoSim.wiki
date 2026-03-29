@@ -10,7 +10,7 @@ entropy, quality, density, and exergy.
 from thermocycle import ThermodynamicModel
 
 Model = ThermodynamicModel()
-Model.set_dead_state()
+Model.set_dead_state() #defult value is T0=298.15, P0=101325 
 
 Model.add_point('water', '1', P=1e6, T=500, Mass_flowrate=2.0)
 ```
