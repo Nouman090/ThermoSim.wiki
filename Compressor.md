@@ -1,5 +1,3 @@
-# Compressor
-
 A **compressor** increases the pressure of a gas-phase working fluid (e.g., air, helium, CO₂) by consuming work. It is commonly used in Brayton cycles, gas turbines, and refrigeration systems. The compression process is modeled with isentropic and mechanical efficiencies.
 
 ## Physics
