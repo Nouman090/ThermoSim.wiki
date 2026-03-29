@@ -1,5 +1,3 @@
-# Turbine
-
 A **turbine** expands a high-pressure fluid to produce work. The expansion process
 is modelled with isentropic and mechanical efficiencies.
 
