@@ -1,5 +1,3 @@
-# State Points (Prop Class)
-
 A **state point** represents the thermodynamic condition of a fluid at a specific
 location in the cycle. It stores properties like pressure, temperature, enthalpy,
 entropy, quality, density, and exergy.
