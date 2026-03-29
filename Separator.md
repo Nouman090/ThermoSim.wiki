@@ -1,6 +1,3 @@
-
-# Separator
-
 A **separator** (flash drum) splits a two-phase mixture into saturated vapor and saturated liquid streams at the same pressure. The inlet must be in the two-phase region (0 < Q < 1).
 
 ## Physics
