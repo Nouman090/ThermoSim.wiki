@@ -1,6 +1,3 @@
-
-# Mixer
-
 A **mixer** combines multiple inlet streams into a single outlet stream. Mass and energy are conserved; the outlet enthalpy is calculated from the mass-weighted average of inlet enthalpies.
 
 ## Physics
