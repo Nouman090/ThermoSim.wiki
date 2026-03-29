@@ -1,6 +1,4 @@
 
-# Expansion-Valve
-
 An **expansion valve** (also called a throttling valve or Joule-Thomson valve) reduces the pressure of a fluid through an **isenthalpic** (constant enthalpy) process. It is commonly used in refrigeration cycles and Organic Rankine Cycles (ORC).
 
 ## Physics
