@@ -1,6 +1,3 @@
-```markdown
-# Thermal Energy Storage (TES)
-
 The **TES** component models a thermal energy storage system using 
 phase-change material (PCM).
 
