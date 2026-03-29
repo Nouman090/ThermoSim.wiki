@@ -46,7 +46,7 @@ Turbine(Model, ID, In_state, Out_state,
 The turbine calculates the outlet state.
 
 ```python
-from thermocycle import ThermodynamicModel, Turbine
+from ThermoSim import ThermodynamicModel, Turbine
 
 Model = ThermodynamicModel()
 Model.set_dead_state()
@@ -119,19 +119,6 @@ Turbine(Model, 'T1', '1', '2', n_isen=0.85, Calculate=True)
 Turbine(Model, 'T1', '1', '2', n_isen=1.0, Calculate=True)
 # Outlet entropy equals inlet entropy
 ```
-
-### Case 6: Multiple Turbines (Reheat)
-
-```python
-Model.add_point('water', '1', P=8e6, T=753.15, Mass_flowrate=1)
-Model.add_point('water', '2', P=2e6)
-Model.add_point('water', '3', P=2e6, T=753.15)   # reheat
-Model.add_point('water', '4', P=0.008e6)
-
-Turbine(Model, 'HPT', '1', '2', n_isen=0.85, Calculate=True)
-Turbine(Model, 'LPT', '3', '4', n_isen=0.85, Calculate=True)
-```
-
 ## Print Component Data
 
 ```python
@@ -151,10 +138,29 @@ T1 (Turbine):
   Solved      : True
 ```
 
+### Case 6: Multiple Turbines (Reheat)
+
+```python
+Model.add_point('water', '1', P=8e6, T=753.15, Mass_flowrate=1)
+Model.add_point('water', '2', P=2e6)
+Model.add_point('water', '3', P=2e6, T=753.15)   # reheat
+Model.add_point('water', '4', P=0.008e6)
+
+Turbine(Model, 'HPT', '1', '2', n_isen=0.85, Calculate=True)
+Turbine(Model, 'LPT', '3', '4', n_isen=0.85, Calculate=True)
+```
+
+## Print Component Data
+
+```python
+print(Model.Component['T1'])
+print(Model.Component['T1'])
+```
+
 ## Complete Example
 
 ```python
-from thermocycle import ThermodynamicModel, Turbine
+from ThermoSim import ThermodynamicModel, Turbine
 
 # Create model
 Model = ThermodynamicModel()
