@@ -1,6 +1,3 @@
-
-# Splitter
-
 A **splitter** divides one inlet stream into multiple outlet streams with specified mass-flow fractions. All outlets have the same temperature, pressure, and enthalpy as the inlet (isenthalpic, isobaric split).
 
 ## Physics
