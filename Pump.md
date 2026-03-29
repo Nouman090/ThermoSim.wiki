@@ -1,5 +1,3 @@
-# Pump
-
 A **pump** compresses a liquid from low pressure to high pressure, consuming work.
 
 ## Physics
