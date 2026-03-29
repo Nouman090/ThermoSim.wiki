@@ -1,6 +1,3 @@
-```markdown
-# Model Operations
-
 ## Creating a Model
 
 ```python
