@@ -1,7 +1,7 @@
 ## Creating a Model
 
 ```python
-from thermocycle import ThermodynamicModel
+from ThermoSim import ThermodynamicModel
 
 Model = ThermodynamicModel()
 Model.set_dead_state(T0=298.15, P0=101325)
@@ -130,6 +130,5 @@ print(list(Model.Point.keys()))
 
 # List all component names
 print(list(Model.Component.keys()))
-```
 ```
 
