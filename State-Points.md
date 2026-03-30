@@ -7,7 +7,7 @@ entropy, quality, density, and exergy.
 ### Method 1: Through the Model (Recommended)
 
 ```python
-from thermocycle import ThermodynamicModel
+from ThermoSim import ThermodynamicModel
 
 Model = ThermodynamicModel()
 Model.set_dead_state() #defult value is T0=298.15, P0=101325 
@@ -18,8 +18,8 @@ Model.add_point('water', '1', P=1e6, T=500, Mass_flowrate=2.0)
 ### Method 2: Directly
 
 ```python
-from thermocycle.state import Prop
-from thermocycle import config
+from ThermoSim.state import Prop
+from ThermoSim import config
 
 config.set_dead_state(T0=298.15, P0=101325)
 
