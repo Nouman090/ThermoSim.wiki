@@ -5,7 +5,7 @@ separated from computation.
 ## Setup
 
 ```python
-from thermocycle.plotting import CyclePlotter
+from ThermoSim.plotting import CyclePlotter
 
 # Create plotter from a solved model
 plotter = CyclePlotter(Model)
@@ -93,10 +93,10 @@ Shows bar chart of: Turbine Work, Pump Work, Heat Added, Heat Rejected.
 ## Complete Plotting Example
 
 ```python
-from thermocycle import (
+from ThermoSim import (
     ThermodynamicModel, Turbine, Pump, HeatExchanger,
 )
-from thermocycle.plotting import CyclePlotter
+from ThermoSim.plotting import CyclePlotter
 
 # Build cycle
 Model = ThermodynamicModel()
