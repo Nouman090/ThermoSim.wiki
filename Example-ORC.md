@@ -6,10 +6,10 @@ from low-temperature heat sources (100–300°C).
 ## Complete Code
 
 ```python
-from thermocycle import (
+from ThermoSim import (
     ThermodynamicModel, Turbine, Pump, HeatExchanger,
 )
-from thermocycle.plotting import CyclePlotter
+from ThermoSim.plotting import CyclePlotter
 
 Model = ThermodynamicModel()
 Model.set_dead_state()
