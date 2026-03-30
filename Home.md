@@ -3,14 +3,14 @@ Welcome to the ThermoSim.
 
 ![ThermoSim_logo](https://github.com/Nouman090/ThermoSim/blob/main/docs/ThermoSim%20Logo%202.jpg?raw=true)
 
-# ThermoCycle Documentation
+# ThermoSim Documentation
 
-Welcome to the **ThermoCycle** documentation — a Python package for modelling,
+Welcome to the **ThermoSim** documentation — a Python package for modelling,
 analysing, and optimising thermodynamic power and refrigeration cycles.
 
-## What is ThermoCycle?
+## What is ThermoSim?
 
-ThermoCycle lets you build thermodynamic cycle models by defining **state points**
+ThermoSim lets you build thermodynamic cycle models by defining **state points**
 (temperature, pressure, enthalpy, etc.) and connecting them through **components**
 (turbines, pumps, heat exchangers, etc.). The package automatically:
 
