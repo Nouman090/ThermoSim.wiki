@@ -72,177 +72,191 @@ HeatExchanger(Model, ID, PPT, HEX_type, HeatAdded,
 | `.Ex_D` | float/str | W | Exergy destruction |
 | `.Solution_Status` | bool | — | True if solved |
 
-## Cases
+#### HEX Types
 
-### Case 1: Double-Pipe Heat Exchanger (Both Sides Known)
+| Type | Description | Use Case |
+|---|---|---|
+| `'SimpleHEX'` | Only one side modelled | Boiler, condenser (external source/sink) |
+| `'double_pipe'` | Both sides modelled, single phase | Recuperator, preheater |
+| `'Condenser'` | Phase change on hot side | Steam condenser |
+| `'Evaporator'` | Phase change on cold side | ORC evaporator |
 
-Hot and cold inlets known; one outlet unknown. Mass flows given.
+#### HeatAdded Parameter
+
+| Value | Meaning | Effect on Model Summary |
+|---|---|---|
+| `True` | This HEX adds heat TO the cycle | Counted as Q_in |
+| `False` | This HEX rejects heat FROM the cycle | Counted as Q_out |
+| `None` | Internal heat exchange (recuperator) | Not counted in Q_in or Q_out |
+
+#### Case 1: SimpleHEX — Cold Side Heating (Boiler)
+
+Only the cold side (cycle fluid) is modelled. No hot fluid needed.
 
 ```python
-from Thermosim import ThermodynamicModel, HeatExchanger
+from ThermoSim import ThermodynamicModel, HeatExchanger
 
 Model = ThermodynamicModel()
 Model.set_dead_state()
 
-# Hot side: water from 90°C to unknown
-Model.add_point('water', 'H_in',  P=2e5, T=363.15, Mass_flowrate=0.5)
-Model.add_point('water', 'H_out', P=2e5)
+Model.add_point('water', 'ci', P=8e6, T=350, Mass_flowrate=1)
+Model.add_point('water', 'co', P=8e6)
 
-# Cold side: water from 20°C to unknown
-Model.add_point('water', 'C_in',  P=1.5e5, T=293.15, Mass_flowrate=0.3)
-Model.add_point('water', 'C_out', P=1.5e5)
-
-HeatExchanger(Model, 'HEX1', PPT=5, HEX_type='double_pipe',
-              HeatAdded=None,
-              Hot_In_state='H_in', Hot_Out_state='H_out',
-              Cold_In_state='C_in', Cold_Out_state='C_out',
+# Known Q: calculate outlet
+HeatExchanger(Model, 'Boiler', PPT=5, HEX_type='SimpleHEX',
+              HeatAdded=True,
+              Hot_In_state=None, Hot_Out_state=None,
+              Cold_In_state='ci', Cold_Out_state='co',
+              Q=2500e3,
               Calculate=True)
-
-print(f"Heat transferred: {Model.Component['HEX1'].Q/1e3:.2f} kW")
-print(f"Hot outlet T:     {Model.Point['H_out'].T - 273.15:.2f} °C")
-print(f"Cold outlet T:    {Model.Point['C_out'].T - 273.15:.2f} °C")
 ```
 
-### Case 2: Condenser (Hot Side Phase Change)
+#### Case 2: SimpleHEX — Hot Side Cooling (Condenser)
 
-Hot side condenses from superheated vapor to saturated liquid. Cold side is single-phase.
+Only the hot side is modelled.
 
 ```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
+Model.add_point('water', 'hi', P=0.008e6, H=2300000, Mass_flowrate=1)
+Model.add_point('water', 'ho', P=0.008e6, Q=0)
 
-# Hot side: steam at 1 bar, 120°C → saturated liquid
-Model.add_point('water', 'H_in',  P=1e5, T=393.15, Mass_flowrate=0.2)
-Model.add_point('water', 'H_out', P=1e5, Q=0)  # saturated liquid
-
-# Cold side: cooling water
-Model.add_point('water', 'C_in',  P=1.5e5, T=288.15, Mass_flowrate=2)
-Model.add_point('water', 'C_out', P=1.5e5)
-
-HeatExchanger(Model, 'Condenser', PPT=5, HEX_type='Condenser',
+HeatExchanger(Model, 'Condenser', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=False,
-              Hot_In_state='H_in', Hot_Out_state='H_out',
-              Cold_In_state='C_in', Cold_Out_state='C_out',
+              Hot_In_state='hi', Hot_Out_state='ho',
+              Cold_In_state=None, Cold_Out_state=None,
               Calculate=True)
 
-print(f"Heat rejected:   {Model.Component['Condenser'].Q/1e3:.2f} kW")
-print(f"Cold outlet T:   {Model.Point['C_out'].T - 273.15:.2f} °C")
+print(f"Heat rejected: {Model.Component['Condenser'].Q:.0f} W")
 ```
 
-### Case 3: Evaporator (Cold Side Phase Change)
-
-Cold side evaporates from saturated liquid to superheated vapor. Hot side provides heat.
+#### Case 3: SimpleHEX — Compute Q from Known Inlet and Outlet
 
 ```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# Cold side: R134a at 4 bar, saturated liquid → superheated
-Model.add_point('R134a', 'C_in',  P=4e5, Q=0, Mass_flowrate=0.1)
-Model.add_point('R134a', 'C_out', P=4e5)  # will be superheated
-
-# Hot side: hot water
-Model.add_point('water', 'H_in',  P=2e5, T=353.15, Mass_flowrate=0.5)
-Model.add_point('water', 'H_out', P=2e5)
-
-HeatExchanger(Model, 'Evaporator', PPT=5, HEX_type='Evaporator',
-              HeatAdded=None,
-              Hot_In_state='H_in', Hot_Out_state='H_out',
-              Cold_In_state='C_in', Cold_Out_state='C_out',
-              Calculate=True)
-
-print(f"Heat absorbed:   {Model.Component['Evaporator'].Q/1e3:.2f} kW")
-print(f"Cold outlet T:   {Model.Point['C_out'].T - 273.15:.2f} °C")
-print(f"Superheat:       {Model.Point['C_out'].Q}")
-```
-
-### Case 4: SimpleHEX (External Heat Source)
-
-Only one side is modeled. You specify the heat duty `Q` directly.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# Boiler: heat water from 30 bar, 30°C to 30 bar, 450°C
-Model.add_point('water', 'Boiler_in',  P=30e5, T=303.15, Mass_flowrate=1)
-Model.add_point('water', 'Boiler_out', P=30e5, T=723.15)
+Model.add_point('water', 'ci', P=8e6, T=350,    Mass_flowrate=1)
+Model.add_point('water', 'co', P=8e6, T=753.15)
 
 HeatExchanger(Model, 'Boiler', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=True,
               Hot_In_state=None, Hot_Out_state=None,
-              Cold_In_state='Boiler_in', Cold_Out_state='Boiler_out',
+              Cold_In_state='ci', Cold_Out_state='co',
               Calculate=True)
-
-print(f"Heat added: {Model.Component['Boiler'].Q/1e6:.2f} MW")
+# Q is calculated automatically
 ```
 
-### Case 5: Effectiveness Method
-
-Both inlets and mass flows known; outlets unknown. Use effectiveness instead of PPT.
+#### Case 4: SimpleHEX — Known Q, Find Inlet
 
 ```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
+Model.add_point('water', 'ci', P=8e6, Mass_flowrate=1)   # H unknown
+Model.add_point('water', 'co', P=8e6, T=753.15)
 
-Model.add_point('water', 'H_in',  P=2e5, T=363.15, Mass_flowrate=0.5)
-Model.add_point('water', 'H_out', P=2e5)
-Model.add_point('water', 'C_in',  P=1.5e5, T=293.15, Mass_flowrate=0.3)
-Model.add_point('water', 'C_out', P=1.5e5)
+HeatExchanger(Model, 'Boiler', PPT=5, HEX_type='SimpleHEX',
+              HeatAdded=True,
+              Hot_In_state=None, Hot_Out_state=None,
+              Cold_In_state='ci', Cold_Out_state='co',
+              Q=2500e3,
+              Calculate=True)
+# Cold inlet H and T are calculated
+```
 
-HeatExchanger(Model, 'HEX2', PPT=5, HEX_type='double_pipe',
+#### Case 5: Double Pipe — Both Sides Known, Find Mass Flow
+
+When both hot and cold inlet/outlet enthalpies are known but one mass flow is unknown.
+
+```python
+Model.add_point('water',  'hi', P=1e6, T=500, Mass_flowrate=2)
+Model.add_point('water',  'ho', P=1e6, T=350)
+Model.add_point('R245fa', 'ci', P=5e5, T=300)
+Model.add_point('R245fa', 'co', P=5e5)
+
+HeatExchanger(Model, 'Recup', PPT=5, HEX_type='double_pipe',
               HeatAdded=None,
-              Hot_In_state='H_in', Hot_Out_state='H_out',
-              Cold_In_state='C_in', Cold_Out_state='C_out',
-              effectiveness=0.75,
+              Hot_In_state='hi', Hot_Out_state='ho',
+              Cold_In_state='ci', Cold_Out_state='co',
               Calculate=True)
 
-print(f"Heat transferred: {Model.Component['HEX2'].Q/1e3:.2f} kW")
+print(f"Cold mass flow: {Model.Component['Recup'].Cold_Mass_flowrate:.3f} kg/s")
 ```
 
-### Case 6: Unknown Mass Flow (PPT-Based Solving)
-
-One mass flow unknown. The solver uses pinch-point constraint to determine it.
+#### Case 6: Double Pipe — Both Mass Flows Known, Cold Outlet Unknown
 
 ```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
+Model.add_point('water',  'hi', P=1e6, T=500, Mass_flowrate=2)
+Model.add_point('water',  'ho', P=1e6, T=350)
+Model.add_point('R245fa', 'ci', P=5e5, T=300, Mass_flowrate=3)
+Model.add_point('R245fa', 'co', P=5e5)       # H unknown
 
-# Hot side: known mass flow
-Model.add_point('water', 'H_in',  P=2e5, T=363.15, Mass_flowrate=0.5)
-Model.add_point('water', 'H_out', P=2e5, T=313.15)
-
-# Cold side: mass flow unknown
-Model.add_point('water', 'C_in',  P=1.5e5, T=293.15)
-Model.add_point('water', 'C_out', P=1.5e5)
-
-HeatExchanger(Model, 'HEX3', PPT=5, HEX_type='double_pipe',
+HeatExchanger(Model, 'HEX1', PPT=5, HEX_type='double_pipe',
               HeatAdded=None,
-              Hot_In_state='H_in', Hot_Out_state='H_out',
-              Cold_In_state='C_in', Cold_Out_state='C_out',
+              Hot_In_state='hi', Hot_Out_state='ho',
+              Cold_In_state='ci', Cold_Out_state='co',
               Calculate=True)
-
-print(f"Cold mass flow: {Model.Component['HEX3'].Cold_Mass_flowrate:.4f} kg/s")
 ```
 
-## Print Component Data
+#### Case 7: Double Pipe — PPT-Based Solving (No Mass Flow)
+
+When one mass flow is unknown AND one outlet is unknown, the solver uses
+the pinch point temperature difference to find the missing state.
 
 ```python
-print(Model.Component['HEX1'])
+Model.add_point('water',  'hi', P=1e6, T=500)   # no mass flow
+Model.add_point('water',  'ho', P=1e6, T=350)
+Model.add_point('R245fa', 'ci', P=5e5, T=300)
+Model.add_point('R245fa', 'co', P=5e5)
+
+HeatExchanger(Model, 'HEX1', PPT=10, HEX_type='double_pipe',
+              HeatAdded=None,
+              Hot_In_state='hi', Hot_Out_state='ho',
+              Cold_In_state='ci', Cold_Out_state='co',
+              PPT_graph=True,
+              Calculate=True)
 ```
 
-Output:
+#### Case 8: Evaporator with Phase Change
 
-```
-HEX1 (HEX - double_pipe):
-  Hot  : 90.0 → 50.0 °C  (0.5 kg/s)
-  Cold : 20.0 → 60.0 °C  (0.3 kg/s)
-  Q    : XXXXX W
-  UA   : XXXXX W/K
-  Ex_D : XXXXX
-  Solved: True
+```python
+Model.add_point('water',  'hi', P=1e6, T=500)
+Model.add_point('water',  'ho', P=1e6, T=350)
+Model.add_point('R245fa', 'ci', P=5e5, Q=0)   # saturated liquid in
+Model.add_point('R245fa', 'co', P=5e5)         # superheated out
+
+HeatExchanger(Model, 'Evap', PPT=10, HEX_type='Evaporator',
+              HeatAdded=True,
+              Hot_In_state='hi', Hot_Out_state='ho',
+              Cold_In_state='ci', Cold_Out_state='co',
+              PPT_graph=True,
+              Calculate=True)
 ```
 
+#### Case 9: Condenser with Phase Change
+
+```python
+Model.add_point('R245fa', 'hi', P=5e5, T=400)              # superheated in
+Model.add_point('R245fa', 'ho', P=5e5)                      # subcooled out
+Model.add_point('water',  'ci', P=1e5, T=293.15, Mass_flowrate=10)
+Model.add_point('water',  'co', P=1e5)
+
+HeatExchanger(Model, 'Cond', PPT=5, HEX_type='Condenser',
+              HeatAdded=False,
+              Hot_In_state='hi', Hot_Out_state='ho',
+              Cold_In_state='ci', Cold_Out_state='co',
+              PPT_graph=True,
+              Calculate=True)
+```
+
+#### Case 10: Effectiveness-NTU Method
+
+```python
+Model.add_point('Air', 'hi', P=1e5, T=800, Mass_flowrate=1)
+Model.add_point('Air', 'ho', P=1e5)
+Model.add_point('Air', 'ci', P=1e5, T=350, Mass_flowrate=1.2)
+Model.add_point('Air', 'co', P=1e5)
+
+HeatExchanger(Model, 'Recup', PPT=5, HEX_type='double_pipe',
+              HeatAdded=None,
+              Hot_In_state='hi', Hot_Out_state='ho',
+              Cold_In_state='ci', Cold_Out_state='co',
+              effectiveness=0.85,
+              Calculate=True)
+```
 
 ## Complete Example
 
@@ -275,6 +289,18 @@ print(f"Exergy destruction: {hex.Ex_D/1e3:.2f} kW")
 print(f"Hot outlet:         {Model.Point['H_out'].T - 273.15:.2f} °C")
 print(f"Cold outlet:        {Model.Point['C_out'].T - 273.15:.2f} °C")
 ```
+#### Solver Summary Table
+
+| What you know | What you don't know | HEX solves for |
+|---|---|---|
+| Hot in + Hot out + Cold in + both ṁ | Cold out | Cold out state |
+| Hot in + Hot out + Cold out + both ṁ | Cold in | Cold in state |
+| Cold in + Cold out + Hot in + both ṁ | Hot out | Hot out state |
+| Cold in + Cold out + Hot out + both ṁ | Hot in | Hot in state |
+| Hot in + Hot out + Cold in + PPT | Cold out + ṁ ratio | Cold out + ṁ |
+| Cold in + Cold out + Hot in + PPT | Hot out + ṁ ratio | Hot out + ṁ |
+| Cold in + Q + ṁ_cold (SimpleHEX) | Cold out | Cold out state |
+| Hot in + Q + ṁ_hot (SimpleHEX) | Hot out | Hot out state |
 
 ---
 
