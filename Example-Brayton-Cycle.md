@@ -14,10 +14,10 @@
 ## Complete Code
 
 ```python
-from thermocycle import (
+from ThermoSim import (
     ThermodynamicModel, Compressor, Turbine, HeatExchanger,
 )
-from thermocycle.plotting import CyclePlotter
+from ThermoSim.plotting import CyclePlotter
 
 Model = ThermodynamicModel()
 Model.set_dead_state()
