@@ -6,10 +6,10 @@ to a bottoming Rankine (steam) cycle.
 ## Complete Code
 
 ```python
-from thermocycle import (
+from ThermoSim import (
     ThermodynamicModel, Compressor, Turbine, Pump, HeatExchanger,
 )
-from thermocycle.plotting import CyclePlotter
+from ThermoSim.plotting import CyclePlotter
 
 Model = ThermodynamicModel()
 Model.set_dead_state()
