@@ -289,6 +289,7 @@ print(f"Exergy destruction: {hex.Ex_D/1e3:.2f} kW")
 print(f"Hot outlet:         {Model.Point['H_out'].T - 273.15:.2f} °C")
 print(f"Cold outlet:        {Model.Point['C_out'].T - 273.15:.2f} °C")
 ```
+<!--
 #### Solver Summary Table
 
 | What you know | What you don't know | HEX solves for |
@@ -301,6 +302,6 @@ print(f"Cold outlet:        {Model.Point['C_out'].T - 273.15:.2f} °C")
 | Cold in + Cold out + Hot in + PPT | Hot out + ṁ ratio | Hot out + ṁ |
 | Cold in + Q + ṁ_cold (SimpleHEX) | Cold out | Cold out state |
 | Hot in + Q + ṁ_hot (SimpleHEX) | Hot out | Hot out state |
-
+-->
 ---
 
