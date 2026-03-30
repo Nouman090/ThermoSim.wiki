@@ -1,4 +1,4 @@
-### 📖 ThermoCycle Documentation
+### 📖 ThermoSim Documentation
 
 **Getting Started**
 * [[Home]]
