@@ -21,11 +21,11 @@
 ## Complete Code
 
 ```python
-from thermocycle import (
+from ThermoSim import (
     ThermodynamicModel, Turbine, Pump,
     Splitter, Mixer, HeatExchanger,
 )
-from thermocycle.plotting import CyclePlotter
+from ThermoSim.plotting import CyclePlotter
 
 Model = ThermodynamicModel()
 Model.set_dead_state()
