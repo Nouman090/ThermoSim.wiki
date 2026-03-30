@@ -169,6 +169,20 @@ print(pt.Mass_flowrate)   # Mass flow rate in kg/s
 print(pt.fluid)           # Fluid name
 print(pt.StatePointName)  # Point name
 ```
+## Updating Properties
+
+```python
+pt = Model.Point['1']
+print(pt)
+pt.P = 7e5
+print(pt)
+```
+This will update the pressure as well as other properties of the object #pt#.
+If you want to update the state point in the model, then you have to update the pressure of the state point in the model.
+```python
+Model.Point['1'].P = 7e5
+
+```
 
 ## Print All State Points
 
