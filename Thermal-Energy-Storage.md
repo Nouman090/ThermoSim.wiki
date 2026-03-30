@@ -23,8 +23,8 @@ TES(Model, ID, PPT, Charge, T_melt,
 ## Charging Example
 
 ```python
-from thermocycle import ThermodynamicModel
-from thermocycle.heat_exchangers import TES
+from ThermoSim import ThermodynamicModel
+from ThermoSim.heat_exchangers import TES
 
 Model = ThermodynamicModel()
 Model.set_dead_state()
@@ -54,4 +54,4 @@ TES(Model, 'PCM_Discharge', PPT=5, Charge='Discharging',
     per_loss=0.05, Capacity=stored_capacity,
     Calculate=True)
 ```
-```
+
