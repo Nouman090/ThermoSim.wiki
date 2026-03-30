@@ -240,6 +240,16 @@ df_2D = sa.double_sweep(
     save_to='2D_sweep.csv'
 )
 
+#Multiple Outputs in single graph
+sw_m = sa.multi_output_sweep(
+     'T1', 
+    np.arange(623, 873, 25),
+    {'η (%)': lambda m: m.Efficiency,
+     'Turbine Power (kW)': lambda m: m.Component['Turbine'].work / 1e3,
+     'Net Power (kW)': lambda m: m.Net_power / 1e3},
+    x_label='T_turbine_in [K]',
+    save_to='T1_sweep.csv'
+)
 # Compute sensitivity
 metrics_T1 = sa.compute_sensitivity_indices(df_T1, 'T1', 'η (%)')
 metrics_Pc = sa.compute_sensitivity_indices(df_Pc, 'P_cond', 'η (%)')
