@@ -25,7 +25,7 @@ def build_my_cycle(params):
 ## Setup
 
 ```python
-from thermocycle.analysis import SensitivityAnalyzer
+from ThermoSim.analysis import SensitivityAnalyzer
 import numpy as np
 
 # Base parameter values
@@ -94,10 +94,10 @@ df = sa.double_sweep(
 
 ```python
 import numpy as np
-from thermocycle import (
+from ThermoSim import (
     ThermodynamicModel, Turbine, Pump, HeatExchanger,
 )
-from thermocycle.analysis import SensitivityAnalyzer
+from ThermoSim.analysis import SensitivityAnalyzer
 
 
 def build_rankine(params):
