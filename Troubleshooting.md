@@ -1,10 +1,10 @@
 ## Import Errors
 
-### `ModuleNotFoundError: No module named 'thermocycle'`
+### `ModuleNotFoundError: No module named 'ThermoSim'`
 
 ```
 Cause: Package not installed or running from wrong directory.
-Fix:   pip install thermocycle
+Fix:   pip install ThermoSim
   OR:  cd to project root directory, then run your script.
 ```
 
@@ -145,7 +145,7 @@ Fix: plot_hex_profile only works for double_pipe/Condenser/Evaporator.
 ### `FileNotFoundError: T66.json`
 
 ```
-Fix: Copy T66.json into the thermocycle/ package directory.
+Fix: Copy T66.json into the ThermoSim/ package directory.
      Only needed if you use Therminol66 fluid.
 ```
 
