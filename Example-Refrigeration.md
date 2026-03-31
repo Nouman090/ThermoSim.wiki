@@ -13,6 +13,8 @@
 ## Complete Code
 
 ```python
+
+
 from ThermoSim import (
     ThermodynamicModel, Compressor, Expansion_valve, HeatExchanger,
 )
@@ -47,23 +49,22 @@ Model.add_point(wf, '3', P=P_cond, T=T_cond - T_subcool)
 Model.add_point(wf, '4', P=P_evap)
 
 # Components
-Compressor(Model, 'Compressor', '1', '2', n_isen=eta_comp, Calculate=True)
+Compressor(Model, 'Compressor', '1', '2', n_isen=eta_comp)
 
 HeatExchanger(Model, 'Condenser', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=False,
               Hot_In_state='2', Hot_Out_state='3',
-              Cold_In_state=None, Cold_Out_state=None,
-              Calculate=True)
+              Cold_In_state=None, Cold_Out_state=None)
 
-Expansion_valve(Model, 'ExpValve', '3', '4', Calculate=True)
+Expansion_valve(Model, 'ExpValve', '3', '4')
 
 HeatExchanger(Model, 'Evaporator', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=True,
               Hot_In_state=None, Hot_Out_state=None,
-              Cold_In_state='4', Cold_Out_state='1',
-              Calculate=True)
+              Cold_In_state='4', Cold_Out_state='1')
 
 # Results
+Model.Solve(verbose=1)
 Model.ModelSummary()
 
 W_comp  = Model.Component['Compressor'].work
