@@ -40,24 +40,23 @@ Model.add_point(fluid, '3', P=P2, T=T3)
 Model.add_point(fluid, '4', P=P1)
 
 # Components
-Compressor(Model, 'Compressor', '1', '2', n_isen=eta_c, Calculate=True)
+Compressor(Model, 'Compressor', '1', '2', n_isen=eta_c)
 
 HeatExchanger(Model, 'Combustor', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=True,
               Hot_In_state=None, Hot_Out_state=None,
-              Cold_In_state='2', Cold_Out_state='3',
-              Calculate=True)
+              Cold_In_state='2', Cold_Out_state='3')
 
-Turbine(Model, 'Turbine', '3', '4', n_isen=eta_t, Calculate=True)
+Turbine(Model, 'Turbine', '3', '4', n_isen=eta_t)
 
 HeatExchanger(Model, 'Cooler', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=False,
               Hot_In_state='4', Hot_Out_state='1',
-              Cold_In_state=None, Cold_Out_state=None,
-              Calculate=True)
+              Cold_In_state=None, Cold_Out_state=None)
 
 # Results
-print(Model)
+Model.Solve(verbose=1)
+Model.ModelSummary()
 
 print(f"\nPressure ratio:  {Model.Component['Compressor'].pressure_ratio:.1f}")
 print(f"Compressor work: {Model.Component['Compressor'].work/1e3:.2f} kW")
