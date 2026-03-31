@@ -19,6 +19,8 @@ def build_my_cycle(params):
     eta_t = params['eta_t']
     # ... define state points and components ...
     
+    
+    M.Solve()
     return M   # return the solved model
 ```
 
@@ -169,6 +171,7 @@ df_loaded = sa.load_results('my_results.csv')
 ## Complete Example
 
 ```python
+
 import numpy as np
 from ThermoSim import (
     ThermodynamicModel, Turbine, Pump, HeatExchanger,
@@ -187,19 +190,18 @@ def build_rankine(params):
     M.add_point('water', '4', P=params['P1'])
     
     Turbine(M, 'Turbine', '1', '2',
-            n_isen=params['eta_t'], Calculate=True)
+            n_isen=params['eta_t'])
     HeatExchanger(M, 'Condenser', PPT=5, HEX_type='SimpleHEX',
                   HeatAdded=False,
                   Hot_In_state='2', Hot_Out_state='3',
-                  Cold_In_state=None, Cold_Out_state=None,
-                  Calculate=True)
+                  Cold_In_state=None, Cold_Out_state=None)
     Pump(M, 'Pump', '3', '4',
-         n_isen=params['eta_p'], Calculate=True)
+         n_isen=params['eta_p'])
     HeatExchanger(M, 'Boiler', PPT=5, HEX_type='SimpleHEX',
                   HeatAdded=True,
                   Hot_In_state=None, Hot_Out_state=None,
-                  Cold_In_state='4', Cold_Out_state='1',
-                  Calculate=True)
+                  Cold_In_state='4', Cold_Out_state='1')
+    M.Solve(verbose=0)
     return M
 
 
