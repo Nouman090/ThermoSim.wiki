@@ -21,20 +21,19 @@ m_air = 1.0
 
 Model.add_point('Air', 'B1', P=1e5, T=300, Mass_flowrate=m_air)
 Model.add_point('Air', 'B2', P=10e5)
-Model.add_point('Air', 'B3', P=10e5, T=1200)
+Model.add_point('Air', 'B3', P=10e5, T=1500)
 Model.add_point('Air', 'B4', P=1e5)
 
 Compressor(Model, 'Gas_Compressor', 'B1', 'B2',
-           n_isen=0.85, Calculate=True)
+           n_isen=0.85)
 
 HeatExchanger(Model, 'Combustor', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=True,
               Hot_In_state=None, Hot_Out_state=None,
-              Cold_In_state='B2', Cold_Out_state='B3',
-              Calculate=True)
+              Cold_In_state='B2', Cold_Out_state='B3')
 
 Turbine(Model, 'Gas_Turbine', 'B3', 'B4',
-        n_isen=0.90, Calculate=True)
+        n_isen=0.90)
 
 # ═══════════════════════════════════════════
 #  BOTTOMING CYCLE: Rankine (Water)
@@ -52,17 +51,15 @@ Model.add_point('Air', 'B5', P=1e5, Mass_flowrate=m_air)   # stack gas
 HeatExchanger(Model, 'HRSG', PPT=15, HEX_type='double_pipe',
               HeatAdded=None,
               Hot_In_state='B4', Hot_Out_state='B5',
-              Cold_In_state='R4', Cold_Out_state='R1',
-              Calculate=True)
+              Cold_In_state='R4', Cold_Out_state='R1',PPT_graph=True)
 
 Turbine(Model, 'Steam_Turbine', 'R1', 'R2',
-        n_isen=0.85, Calculate=True)
+        n_isen=0.85)
 
 HeatExchanger(Model, 'Condenser', PPT=5, HEX_type='SimpleHEX',
               HeatAdded=False,
               Hot_In_state='R2', Hot_Out_state='R3',
-              Cold_In_state=None, Cold_Out_state=None,
-              Calculate=True)
+              Cold_In_state=None, Cold_Out_state=None)
 
 Pump(Model, 'Feed_Pump', 'R3', 'R4',
      n_isen=0.85, Calculate=True)
@@ -70,6 +67,7 @@ Pump(Model, 'Feed_Pump', 'R3', 'R4',
 # ═══════════════════════════════════════════
 #  RESULTS
 # ═══════════════════════════════════════════
+Model.Solve(verbose=1, max_iter=20)
 print(Model)
 
 plotter = CyclePlotter(Model)
