@@ -1,175 +1,164 @@
-A **splitter** divides one inlet stream into multiple outlet streams with specified mass-flow fractions. All outlets have the same temperature, pressure, and enthalpy as the inlet (isenthalpic, isobaric split).
+# Splitter
 
-## Physics
+`Splitter` divides one inlet stream into two or more outlets by fixed
+fractions. Every outlet inherits the inlet's thermodynamic state — same
+pressure, same enthalpy — and takes its share of the mass flow:
 
-```
-ṁ_out,i = fraction_i × ṁ_in
-H_out,i = H_in
-P_out,i = P_in
-Ex_D = 0  (ideal splitter)
-```
+**ṁ_i = ṁ_in · fraction_i**
 
-The fractions must sum to 1.0 (or will be normalized automatically).
+Splitting is reversible, so `Ex_D` is zero.
 
-## Syntax
+---
 
-```python
-Splitter(Model, ID, In_state, Out_states, split_fractions, Calculate=False)
-```
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `Model` | ThermodynamicModel | — | The model object |
-| `ID` | str | — | Unique component name |
-| `In_state` | str | — | Inlet state point name |
-| `Out_states` | list of str | — | List of outlet state point names |
-| `split_fractions` | list of float | — | Mass-flow fractions for each outlet |
-| `Calculate` | bool | False | Solve immediately if True |
-
-## Output Attributes
-
-| Attribute | Type | Unit | Description |
-|---|---|---|---|
-| `.Ex_D` | float | W | Exergy destruction (always 0) |
-| `.split_fractions` | list | — | Normalized fractions |
-| `.Solution_Status` | bool | — | True if solved |
-| `.In` | Prop | — | Inlet state point object |
-
-## Cases
-
-### Case 1: Two-Way Split
-
-**Most common.** Split one stream into two equal or unequal parts.
+## Minimal example
 
 ```python
-from Thermosim import ThermodynamicModel, Splitter
+from ThermoSim import ThermodynamicModel, Splitter
 
 Model = ThermodynamicModel()
 Model.set_dead_state()
 
-# Inlet
-Model.add_point('water', 'In', P=10e5, T=473.15, Mass_flowrate=1.0)
+Model.add_point('water', 'in', P=1e6, T=500, Mass_flowrate=10)
+Model.add_point('water', 'a',  P=1e6)
+Model.add_point('water', 'b',  P=1e6)
 
-# Outlets (will be calculated)
-Model.add_point('water', 'Out1', P=10e5)
-Model.add_point('water', 'Out2', P=10e5)
-
-Splitter(Model, 'Split1', In_state='In', Out_states=['Out1', 'Out2'],
-         split_fractions=[0.6, 0.4], Calculate=True)
-
-print(f"Out1 mass flow: {Model.Point['Out1'].Mass_flowrate:.2f} kg/s")
-print(f"Out2 mass flow: {Model.Point['Out2'].Mass_flowrate:.2f} kg/s")
-print(f"Out1 T:         {Model.Point['Out1'].T - 273.15:.2f} °C")
-print(f"Out2 T:         {Model.Point['Out2'].T - 273.15:.2f} °C")
+sp = Splitter(Model, 'Sp', 'in', ['a', 'b'], [0.3, 0.7], Calculate=True)
+print(sp)
 ```
 
-### Case 2: Three-Way Split
-
-Split into three outlets with different fractions.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-Model.add_point('air', 'Inlet', P=5e5, T=300, Mass_flowrate=10)
-Model.add_point('air', 'A', P=5e5)
-Model.add_point('air', 'B', P=5e5)
-Model.add_point('air', 'C', P=5e5)
-
-Splitter(Model, 'Manifold', In_state='Inlet', Out_states=['A', 'B', 'C'],
-         split_fractions=[0.5, 0.3, 0.2], Calculate=True)
-
-print(f"A: {Model.Point['A'].Mass_flowrate:.2f} kg/s")
-print(f"B: {Model.Point['B'].Mass_flowrate:.2f} kg/s")
-print(f"C: {Model.Point['C'].Mass_flowrate:.2f} kg/s")
 ```
-
-### Case 3: Regenerative Rankine (Steam Extraction)
-
-Extract steam from turbine for feedwater heating.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# Turbine mid-point extraction
-Model.add_point('water', 'Turb_mid', P=5e5, T=425.15, Mass_flowrate=1.0)
-
-# Split: 20% to feedwater heater, 80% continues to LP turbine
-Model.add_point('water', 'Extraction', P=5e5)
-Model.add_point('water', 'To_LP_Turb', P=5e5)
-
-Splitter(Model, 'Extractor', In_state='Turb_mid',
-         Out_states=['Extraction', 'To_LP_Turb'],
-         split_fractions=[0.2, 0.8], Calculate=True)
-
-print(f"Extraction flow: {Model.Point['Extraction'].Mass_flowrate:.2f} kg/s")
-print(f"LP turbine flow: {Model.Point['To_LP_Turb'].Mass_flowrate:.2f} kg/s")
-```
-
-### Case 4: Fractions Don't Sum to 1 (Auto-Normalization)
-
-If fractions sum to something other than 1.0, the splitter normalizes them and issues a warning.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-Model.add_point('water', 'In', P=10e5, T=473.15, Mass_flowrate=1.0)
-Model.add_point('water', 'Out1', P=10e5)
-Model.add_point('water', 'Out2', P=10e5)
-
-Splitter(Model, 'Split1', In_state='In', Out_states=['Out1', 'Out2'],
-         split_fractions=[3, 2], Calculate=True)
-# Warning: Split fractions for Split1 sum to 5. Normalising.
-# Actual fractions: [0.6, 0.4]
-
-print(f"Normalized fractions: {Model.Component['Split1'].split_fractions}")
-```
-
-## Print Component Data
-
-```python
-print(Model.Component['Split1'])
-```
-
-Output:
-
-```
-Split1 (Splitter):
-  Inlet mass flow  : 1.0000 kg/s
-  Split fractions  : [0.6, 0.4]
+Sp (Splitter):
+  Inlet mass flow  : 10 kg/s
+  Split fractions  : ['0.3000', '0.7000']
+  Outlet flows     : [3.0, 7.0] kg/s
   Exergy destr.    : 0
   Solved           : True
 ```
 
-## Complete Example
+---
+
+## Parameters
+
+`Splitter(Model, ID, In_state, Out_states, split_fractions, Calculate=False)`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `Model` | `ThermodynamicModel` | – | The model to register with |
+| `ID` | `str` | – | Your name for this splitter |
+| `In_state` | `str` | – | Point name of the inlet |
+| `Out_states` | `list[str]` | – | Point names of the outlets — two or more |
+| `split_fractions` | `list[float]` | – | One fraction per outlet. Should sum to 1.0; if not, they are normalised with a warning. |
+| `Calculate` | `bool` | `False` | Solve immediately on construction |
+
+`Out_states` and `split_fractions` are matched by position, so the first
+fraction belongs to the first outlet.
+
+---
+
+## Attributes
+
+| Attribute | Unit | Description |
+|---|---|---|
+| `Ex_D` | W | Exergy destruction — always `0` |
+| `In_state` | `str` | Inlet point name |
+| `Out_states` | `list[str]` | Outlet point names |
+| `split_fractions` | `list[float]` | The fractions in use |
+| `Solution_Status` | `bool` | `True` once solved |
+
+---
+
+## The inlet is authoritative
+
+When the inlet mass flow is known, the outlets are computed from it and any
+existing outlet flows are overwritten. Only if the inlet flow is unknown does
+ThermoSim work backwards from an outlet.
+
+This matters because splitters are often **re-run with refined fractions**.
+A regenerative cycle needs a first pass to find the enthalpies, then solves for
+the correct extraction fraction, then re-runs the splitter:
 
 ```python
-from Thermosim import ThermodynamicModel, Splitter
+# first pass with a guess
+Splitter(Model, 'Sp', '2', ['2a', '2b'], [0.5, 0.5], Calculate=True)
 
-# Create model
+# ... compute the real extraction fraction from the enthalpies ...
+y = ((Model.Point['6'].H - Model.Point['5'].H) /
+     (Model.Point['2a'].H - Model.Point['5'].H))
+
+# re-run with the correct value
+Splitter(Model, 'Sp', '2', ['2a', '2b'], [y, 1-y], Calculate=True)
+```
+
+> ⚠️ **Changed in 3.2.2.** Earlier versions polled *every* port and averaged the
+> inferred inlet flows. On the second call above, the outlets still held flows
+> computed from the old 0.5/0.5 split, so the average of the stale outlets and
+> the correct inlet was wrong and mass conservation broke downstream.
+
+---
+
+## Worked example: three-way split
+
+```python
+from ThermoSim import ThermodynamicModel, Splitter
+
 Model = ThermodynamicModel()
 Model.set_dead_state()
 
-# Define inlet
-Model.add_point('water', 'MainFlow', P=20e5, T=500, Mass_flowrate=5.0)
+Model.add_point('water', 'in', P=1e6, T=500, Mass_flowrate=10)
+for name in ('a', 'b', 'c'):
+    Model.add_point('water', name, P=1e6)
 
-# Define outlets
-Model.add_point('water', 'Branch1', P=20e5)
-Model.add_point('water', 'Branch2', P=20e5)
-Model.add_point('water', 'Branch3', P=20e5)
+Splitter(Model, 'Sp', 'in', ['a', 'b', 'c'], [0.5, 0.3, 0.2], Calculate=True)
 
-# Add splitter
-Splitter(Model, 'FlowDivider', In_state='MainFlow',
-         Out_states=['Branch1', 'Branch2', 'Branch3'],
-         split_fractions=[0.5, 0.3, 0.2], Calculate=True)
-
-# Access results
-print(f"Branch 1 flow: {Model.Point['Branch1'].Mass_flowrate:.2f} kg/s")
-print(f"Branch 2 flow: {Model.Point['Branch2'].Mass_flowrate:.2f} kg/s")
-print(f"Branch 3 flow: {Model.Point['Branch3'].Mass_flowrate:.2f} kg/s")
-print(f"All have T = {Model.Point['Branch1'].T - 273.15:.2f} °C")
+total = 0
+for name in ('a', 'b', 'c'):
+    pt = Model.Point[name]
+    print(f"  {name}: {pt.Mass_flowrate:.3f} kg/s   "
+          f"T={pt.T-273.15:.2f} °C   h={pt.H/1e3:.1f} kJ/kg")
+    total += pt.Mass_flowrate
+print(f"total {total:.3f} kg/s  (inlet {Model.Point['in'].Mass_flowrate})")
 ```
 
+```
+  a: 5.000 kg/s   T=226.85 °C   h=2891.2 kJ/kg
+  b: 3.000 kg/s   T=226.85 °C   h=2891.2 kJ/kg
+  c: 2.000 kg/s   T=226.85 °C   h=2891.2 kJ/kg
+total 10.000 kg/s  (inlet 10)
+```
+
+All three outlets share the inlet's state exactly. A splitter divides flow, not
+energy per unit mass.
+
 ---
+
+## Common errors
+
+**Warning: `Split fractions sum to 0.900000, normalizing to 1.0`**
+Your fractions don't sum to 1. ThermoSim scales them so they do — mass is still
+conserved — but the split is probably not the one you intended: `[0.3, 0.6]`
+becomes an effective `[0.333, 0.667]`. If you're computing a fraction `y`, pass
+`[y, 1-y]` rather than two independently rounded numbers.
+
+The tolerance is `1e-5`, so ordinary floating-point noise won't trigger it.
+
+**`Splitter ID: Cannot infer m_in from outlet 'x' because its split fraction is zero.`**
+The inlet flow is unknown and the only known outlet has a fraction of zero, so
+the inlet cannot be recovered. Set the inlet mass flow directly.
+
+**Warning: `No mass flow rate is set on any port`**
+The state (P, H) propagates to all outlets, but flows stay unresolved. This is
+fine mid-build; `Model.Solve()` usually fills it in later. See
+[Mass Flow Propagation](Mass-Flow-Propagation).
+
+**Warning: `Outlet mass flows imply different inlet flows`**
+The inlet is unknown and the known outlets disagree. ThermoSim uses the mean —
+check whether your fractions match the flows you set.
+
+---
+
+## See also
+
+- [Mixer](Mixer) — the inverse operation
+- [Separator](Separator) — splitting by phase instead of by fraction
+- [Example Regenerative Rankine](Example-Regenerative-Rankine)
+- [Mass Flow Propagation](Mass-Flow-Propagation)

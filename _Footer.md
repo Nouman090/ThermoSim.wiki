@@ -1,0 +1,1 @@
+ThermoSim v3.2.3 · [Source](https://github.com/Nouman090/ThermoSim) · [Issues](https://github.com/Nouman090/ThermoSim/issues) · [Changelog](https://github.com/Nouman090/ThermoSim/blob/main/CHANGELOG.md) · MIT License

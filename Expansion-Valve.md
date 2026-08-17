@@ -1,171 +1,148 @@
+# Expansion Valve
 
-An **expansion valve** (also called a throttling valve or Joule-Thomson valve) reduces the pressure of a fluid through an **isenthalpic** (constant enthalpy) process. It is commonly used in refrigeration cycles and Organic Rankine Cycles (ORC).
+`Expansion_valve` throttles a fluid from high to low pressure. The process is
+**isenthalpic** — enthalpy is unchanged — because a valve does no work and,
+being small, exchanges negligible heat:
 
-## Physics
+**h_out = h_in**
 
-```
-H_out = H_in    (isenthalpic expansion)
-Ex_D = Ex_in - Ex_out
-```
+No work is recovered, so throttling is highly irreversible. All the pressure
+energy becomes exergy destruction.
 
-No work is produced or consumed. The process is irreversible and generates entropy.
+---
 
-## Syntax
+## Minimal example
 
 ```python
-Expansion_valve(Model, ID, In_state, Out_state, Calculate=False)
+from ThermoSim import ThermodynamicModel, Expansion_valve
+
+Model = ThermodynamicModel()
+Model.set_dead_state()
+
+Model.add_point('R134a', 'v1', P=1e6, T=310, Mass_flowrate=1)
+Model.add_point('R134a', 'v2', P=2e5)          # pressure only
+
+valve = Expansion_valve(Model, 'EV', 'v1', 'v2', Calculate=True)
+print(valve)
 ```
+
+```
+EV (Expansion Valve):
+  P_in  → P_out  : 10.00 → 2.00 bar (ΔP = 8.000 bar)
+  Enthalpy       : 251722.28 J/kg (isenthalpic)
+  Mass flow      : 1.0000 kg/s
+  Exergy destr.  : 6662.475682965945
+  Solved         : True
+```
+
+The R134a enters at 36.85 °C as a liquid and leaves at −10.08 °C with quality
+0.316. That temperature drop with no work input is the whole point of a
+refrigeration cycle.
+
+---
+
+## Parameters
+
+`Expansion_valve(Model, ID, In_state, Out_state, Calculate=False)`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `Model` | ThermodynamicModel | — | The model object |
-| `ID` | str | — | Unique component name |
-| `In_state` | str | — | Inlet state point name |
-| `Out_state` | str | — | Outlet state point name |
-| `Calculate` | bool | False | Solve immediately if True |
+| `Model` | `ThermodynamicModel` | – | The model to register with |
+| `ID` | `str` | – | Your name for this valve |
+| `In_state` | `str` | – | Point name of the inlet |
+| `Out_state` | `str` | – | Point name of the outlet |
+| `Calculate` | `bool` | `False` | Solve immediately on construction |
 
-## Output Attributes
-
-| Attribute | Type | Unit | Description |
-|---|---|---|---|
-| `.Ex_D` | float/str | W | Exergy destruction |
-| `.Solution_Status` | bool | — | True if solved |
-| `.In` | Prop | — | Inlet state point object |
-| `.Out` | Prop | — | Outlet state point object |
-
-## Cases
-
-### Case 1: Known Inlet, Unknown Outlet (Forward)
-
-**Most common.** Inlet fully defined; outlet pressure known. Valve calculates outlet state.
-
-```python
-from Thermosim import ThermodynamicModel, Expansion_valve
-
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# Inlet: high-pressure saturated liquid
-Model.add_point('R134a', '1', P=10e5, Q=0, Mass_flowrate=0.1)
-# Outlet: low pressure
-Model.add_point('R134a', '2', P=2e5)
-
-Expansion_valve(Model, 'Valve1', '1', '2', Calculate=True)
-
-print(f"Inlet H:     {Model.Point['1'].H:.2f} J/kg")
-print(f"Outlet H:    {Model.Point['2'].H:.2f} J/kg")
-print(f"Outlet T:    {Model.Point['2'].T - 273.15:.2f} °C")
-print(f"Outlet quality: {Model.Point['2'].Q}")
-```
-
-### Case 2: Known Outlet, Unknown Inlet (Reverse)
-
-Outlet fully defined; inlet pressure known. Valve calculates inlet state.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# Inlet: only pressure known
-Model.add_point('R134a', '1', P=10e5, Mass_flowrate=0.1)
-# Outlet: fully defined
-Model.add_point('R134a', '2', P=2e5, H=250000)
-
-Expansion_valve(Model, 'Valve1', '1', '2', Calculate=True)
-
-print(f"Inlet H: {Model.Point['1'].H:.2f} J/kg")
-print(f"Inlet T: {Model.Point['1'].T - 273.15:.2f} °C")
-```
-
-### Case 3: Both Known (Validation Mode)
-
-Both states known. Valve checks enthalpy consistency and calculates exergy.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-Model.add_point('R134a', '1', P=10e5, Q=0, Mass_flowrate=0.1)
-Model.add_point('R134a', '2', P=2e5, H=249000)
-
-Expansion_valve(Model, 'Valve1', '1', '2', Calculate=True)
-# If H_in ≠ H_out (within tolerance), raises ValueError
-```
-
-### Case 4: Refrigeration Cycle
-
-Expansion valve between condenser and evaporator.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# After condenser: saturated liquid at 10 bar
-Model.add_point('R134a', '3', P=10e5, Q=0, Mass_flowrate=0.05)
-
-# Before evaporator: 2 bar
-Model.add_point('R134a', '4', P=2e5)
-
-Expansion_valve(Model, 'ExpValve', '3', '4', Calculate=True)
-
-print(f"Quality at evaporator inlet: {Model.Point['4'].Q:.4f}")
-```
-
-### Case 5: ORC Cycle
-
-Throttle valve for pressure regulation.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-Model.add_point('R245fa', 'HX_out', P=15e5, T=373.15, Mass_flowrate=2)
-Model.add_point('R245fa', 'Turb_in', P=12e5)
-
-Expansion_valve(Model, 'ThrottleValve', 'HX_out', 'Turb_in', Calculate=True)
-
-print(f"Pressure drop: {(Model.Point['HX_out'].P - Model.Point['Turb_in'].P)/1e5:.2f} bar")
-```
-
-## Print Component Data
-
-```python
-print(Model.Component['Valve1'])
-```
-
-Output:
-
-```
-Valve1 (Expansion valve):
-  P_in  : 10.00 bar
-  P_out : 2.00 bar
-  Ex_D  : XXXXX.XX
-  Solved: True
-```
-
-## Complete Example
-
-```python
-from Thermosim import ThermodynamicModel, Expansion_valve
-
-# Create model
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# Define state points
-Model.add_point('R134a', 'BeforeValve', P=10e5, Q=0, Mass_flowrate=0.1)
-Model.add_point('R134a', 'AfterValve', P=2e5)
-
-# Add expansion valve
-Expansion_valve(Model, 'ExpansionValve', 'BeforeValve', 'AfterValve', Calculate=True)
-
-# Access results
-valve = Model.Component['ExpansionValve']
-print(f"Inlet enthalpy:     {Model.Point['BeforeValve'].H:.2f} J/kg")
-print(f"Outlet enthalpy:    {Model.Point['AfterValve'].H:.2f} J/kg")
-print(f"Outlet temperature: {Model.Point['AfterValve'].T - 273.15:.2f} °C")
-print(f"Outlet quality:     {Model.Point['AfterValve'].Q}")
-print(f"Exergy destruction: {valve.Ex_D/1e3:.2f} kW")
-```
+The outlet point needs only its **pressure**; the enthalpy is copied from the
+inlet.
 
 ---
+
+## Attributes
+
+| Attribute | Unit | Description |
+|---|---|---|
+| `Ex_D` | W | Exergy destruction |
+| `In`, `Out` | `Prop` | The solved state points |
+| `Solution_Status` | `bool` | `True` once solved |
+
+A valve has no `work` attribute — it produces none.
+
+---
+
+## Why the temperature drops
+
+Enthalpy is constant, but that does **not** mean temperature is constant.
+
+For a liquid throttled below its saturation pressure, some of it must flash to
+vapour. The latent heat for that comes from the fluid itself, so the mixture
+cools. The result is a two-phase state at the lower pressure — which is why the
+outlet of a refrigeration expansion valve is always wet.
+
+For an ideal gas, enthalpy depends only on temperature, so throttling causes no
+temperature change at all. Real gases show a small Joule–Thomson effect that
+may heat or cool depending on the inversion temperature.
+
+---
+
+## Worked example: throttling versus expanding
+
+The same pressure drop, taken through a valve and through an ideal turbine.
+
+```python
+from ThermoSim import ThermodynamicModel, Expansion_valve, Turbine
+
+for label, Comp, kwargs in (('valve  ', Expansion_valve, {}),
+                            ('turbine', Turbine, {'n_isen': 1.0})):
+    Model = ThermodynamicModel()
+    Model.set_dead_state()
+    Model.add_point('R134a', 'a', P=1e6, T=310, Mass_flowrate=1)
+    Model.add_point('R134a', 'b', P=2e5)
+    c = Comp(Model, 'X', 'a', 'b', Calculate=True, **kwargs)
+    out = Model.Point['b']
+    work = getattr(c, 'work', 0.0) or 0.0
+    print(f"{label}  T_out={out.T-273.15:7.2f} °C  Q={out.Q:.4f}  "
+          f"W={work/1e3:6.2f} kW  Ex_D={c.Ex_D/1e3:5.2f} kW")
+```
+
+```
+valve    T_out= -10.08 °C  Q=0.3161  W=  0.00 kW  Ex_D= 6.66 kW
+turbine  T_out= -10.08 °C  Q=0.2876  W=  5.88 kW  Ex_D= 0.00 kW
+```
+
+Both end at the same temperature — it's fixed by the saturation pressure — but
+the turbine extracts 5.88 kW and destroys no exergy, while the valve extracts
+nothing and destroys 6.66 kW. The turbine also leaves the refrigerant
+**drier** (Q = 0.288 against 0.316), because the energy it removed as work
+didn't stay behind to boil more liquid — which incidentally means more
+evaporator capacity too.
+
+So why does every domestic fridge use a valve? Because a two-phase turbine at
+this scale is expensive, unreliable and hard to seal, and a few kW of recovery
+doesn't pay for it. Large plants sometimes do fit one. Modelling both is a
+quick way to size the prize before deciding.
+
+---
+
+## Common errors
+
+**Outlet pressure higher than inlet**
+A valve only throttles downward. Use [Pump](Pump) or
+[Compressor](Compressor) to raise pressure.
+
+**Outlet ends up superheated**
+Not an error, just the physics — if the inlet was superheated vapour, the
+outlet usually is too. Real refrigeration cycles throttle from **saturated
+liquid** (`Q=0`), which is what puts the outlet inside the dome.
+
+**`Mass-flow rate mismatch in EV: inlet=..., outlet=...`**
+Different flows on the two ports. Set it on the inlet only.
+
+---
+
+## See also
+
+- [Separator](Separator) — separating the flash vapour that a valve produces
+- [Example Refrigeration](Example-Refrigeration)
+- [Turbine](Turbine) — the work-recovering alternative
+- [Exergy Analysis](Exergy-Analysis)

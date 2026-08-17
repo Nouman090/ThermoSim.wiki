@@ -1,609 +1,412 @@
+# Plotting
 
-All visualisation is handled by the `CyclePlotter` class, completely 
-separated from computation.
-
-## Setup
+All visualisation lives in `CyclePlotter`, separate from the computation. You
+hand it a solved model and ask for diagrams.
 
 ```python
 from ThermoSim.plotting import CyclePlotter
 
-# Create plotter from a solved model
 plotter = CyclePlotter(Model)
-```
-
----
-
-## 1. T-s Diagram
-
-```python
-plotter.plot_Ts_diagram(
-    loop_points=['1', '2', '3', '4', '1'],   # cycle path
-    fluid='water',           # for saturation dome (auto-detected)
-    show_dome=True,          # show saturation dome
-    show_labels=True,        # label state points
-    title='My Rankine Cycle',
-    figsize=(10, 7),
-    save_csv=False,          # NEW: export data to CSV
-    csv_path=None,           # NEW: custom CSV filename (optional)
-)
-```
-
-### Scatter Mode (No Loop)
-
-```python
-# Plot all points without connecting lines
-plotter.plot_Ts_diagram()
-```
-
-### Export Data to CSV
-
-```python
-# Auto-generated filename with timestamp
-plotter.plot_Ts_diagram(
-    loop_points=['1', '2', '3', '4', '1'],
-    save_csv=True
-)
-# Saves to: Ts_diagram_20240115_143022.csv
-
-# Custom filename
-plotter.plot_Ts_diagram(
-    loop_points=['1', '2', '3', '4', '1'],
-    save_csv=True,
-    csv_path='results/rankine_Ts.csv'
-)
-```
-
-**CSV Format:**
-```csv
-Point,Entropy_kJ_per_kg_K,Temperature_C,Entropy_J_per_kg_K,Temperature_K
-1,6.234,450.5,6234.0,723.65
-2,6.234,120.3,6234.0,393.45
-3,0.592,29.0,592.0,302.15
-4,0.592,30.5,592.0,303.65
-```
-
----
-
-## 2. P-h Diagram
-
-```python
-plotter.plot_Ph_diagram(
-    loop_points=['1', '2', '3', '4', '1'],
-    show_dome=True,
-    title='P-h Diagram',
-    save_csv=False,          # NEW: export data to CSV
-    csv_path=None,           # NEW: custom CSV filename (optional)
-)
-```
-
-**CSV Format:**
-```csv
-Point,Enthalpy_kJ_per_kg,Pressure_bar,Enthalpy_J_per_kg,Pressure_Pa
-1,3398.3,80.0,3398300,8000000
-2,2346.2,0.08,2346200,8000
-```
-
----
-
-## 3. h-s Diagram (Mollier)
-
-```python
-plotter.plot_hs_diagram(
-    loop_points=['1', '2', '3', '4', '1'],
-    show_dome=True,
-    title='Mollier Diagram',
-    save_csv=False,          # NEW: export data to CSV
-    csv_path=None,           # NEW: custom CSV filename (optional)
-)
-```
-
-**CSV Format:**
-```csv
-Point,Entropy_kJ_per_kg_K,Enthalpy_kJ_per_kg,Entropy_J_per_kg_K,Enthalpy_J_per_kg
-1,6.234,3398.3,6234.0,3398300
-2,6.234,2346.2,6234.0,2346200
-```
-
----
-
-## 4. Heat Exchanger Temperature Profile
-
-Shows how temperature varies along a heat exchanger 
-and identifies the pinch point.
-
-```python
-min_dT = plotter.plot_hex_profile(
-    hex_id='Recuperator',     # component ID
-    div_N=200,                # number of segments
-    save_csv=False,           # NEW: export profile data to CSV
-    csv_path=None,            # NEW: custom CSV filename (optional)
-)
-print(f"Minimum ΔT (pinch): {min_dT:.2f} K")
-```
-
-> ⚠️ Only works for `double_pipe`, `Condenser`, `Evaporator` types (not `SimpleHEX`).
-
-### Export Profile Data
-
-```python
-min_dT = plotter.plot_hex_profile(
-    hex_id='Recuperator',
-    div_N=200,
-    save_csv=True,
-    csv_path='recuperator_profile.csv'
-)
-```
-
-**CSV Format:**
-```csv
-Heat_Transferred_kW,Hot_Temperature_C,Cold_Temperature_C,Delta_T_K,Hot_Enthalpy_J_per_kg,Cold_Enthalpy_J_per_kg,Hot_Pressure_Pa,Cold_Pressure_Pa
-0.0,450.5,25.0,425.5,2800000,105000,8000000,100000
-5.0,445.2,30.1,415.1,2750000,126000,7998000,99800
-10.0,440.1,35.3,404.8,2700000,148000,7996000,99600
-...
-```
-
----
-
-## 5. Exergy Destruction Bar Chart
-
-```python
-# Absolute values (kW)
-plotter.plot_exergy_bar()
-
-# As percentage of total
-plotter.plot_exergy_bar(as_percentage=True)
-
-# NEW: Export to CSV
-plotter.plot_exergy_bar(
-    as_percentage=True,
-    save_csv=True,
-    csv_path='exergy_analysis.csv'
-)
-```
-
-**CSV Format:**
-```csv
-Component,Exergy_Destruction_W,Exergy_Destruction_kW,Percentage
-Turbine,45000,45.0,35.5
-Boiler,30000,30.0,23.7
-Condenser,28000,28.0,22.1
-Pump,24000,24.0,18.7
-```
-
----
-
-## 6. Exergy Destruction Pie Chart
-
-```python
-plotter.plot_exergy_pie(
-    save_csv=False,           # NEW: export data to CSV
-    csv_path=None,            # NEW: custom CSV filename (optional)
-)
-```
-
-**CSV Format:** Same as exergy bar chart.
-
----
-
-## 7. Energy Flow Summary
-
-```python
-plotter.plot_energy_summary(
-    save_csv=False,           # NEW: export summary to CSV
-    csv_path=None,            # NEW: custom CSV filename (optional)
-)
-```
-
-Shows bar chart of: Turbine Work, Pump Work, Heat Added, Heat Rejected.
-
-**CSV Format (Summary):**
-```csv
-Category,Value_W,Value_kW
-Turbine Work,500000,500.0
-Pump Work,50000,50.0
-Heat Added,800000,800.0
-Heat Rejected,250000,250.0
-```
-
-**CSV Format (Detailed - auto-saved as *_detailed.csv):**
-```csv
-Component,Type,Value_W,Value_kW
-Turbine1,Turbine,500000,500.0
-Pump1,Pump,50000,50.0
-Boiler,Heat_Added,800000,800.0
-Condenser,Heat_Rejected,250000,250.0
-```
-
----
-
-## 8. Export All State Points (NEW)
-
-Export all thermodynamic properties of every state point to CSV.
-
-```python
-csv_file = plotter.export_all_points(
-    csv_path='all_state_points.csv'  # optional
-)
-print(f"Saved to: {csv_file}")
-```
-
-**CSV Format:**
-```csv
-Point,T,P,H,S,D,Q,fluid,T_C,P_bar,H_kJ_per_kg,S_kJ_per_kg_K
-1,723.65,8000000,3398300,6234.0,38.45,None,water,450.5,80.0,3398.3,6.234
-2,393.45,8000,2346200,6234.0,0.0039,0.95,water,120.3,0.08,2346.2,6.234
-3,302.15,8000,105000,592.0,997.04,0.0,water,29.0,0.08,105.0,0.592
-4,303.65,8000000,113000,592.0,999.8,0.0,water,30.5,80.0,113.0,0.592
-```
-
----
-
-## 9. Export All Components (NEW)
-
-Export performance data for all components.
-
-```python
-csv_file = plotter.export_all_components(
-    csv_path='all_components.csv'  # optional
-)
-print(f"Saved to: {csv_file}")
-```
-
-**CSV Format:**
-```csv
-Component,Type,work,Q,Ex_D,eta,Solution_Status,work_kW,Q_kW,Ex_D_kW
-Turbine,Turbine,500000,None,45000,0.85,True,500.0,None,45.0
-Pump,Pump,50000,None,24000,0.85,True,50.0,None,24.0
-Boiler,HeatExchanger,None,800000,30000,None,True,None,800.0,30.0
-Condenser,HeatExchanger,None,250000,28000,None,True,None,250.0,28.0
-```
-
----
-
-## Complete Plotting Example
-
-```python
-from ThermoSim import (
-    ThermodynamicModel, Turbine, Pump, HeatExchanger,
-)
-from ThermoSim.plotting import CyclePlotter
-
-# Build cycle
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-Model.add_point('water', '1', P=8e6, T=753.15, Mass_flowrate=1)
-Model.add_point('water', '2', P=0.008e6)
-Model.add_point('water', '3', P=0.008e6, Q=0)
-Model.add_point('water', '4', P=8e6)
-
-Turbine(Model, 'Turbine', '1', '2', n_isen=0.85, Calculate=True)
-HeatExchanger(Model, 'Condenser', PPT=5, HEX_type='SimpleHEX',
-              HeatAdded=False, Hot_In_state='2', Hot_Out_state='3',
-              Cold_In_state=None, Cold_Out_state=None, Calculate=True)
-Pump(Model, 'Pump', '3', '4', n_isen=0.85, Calculate=True)
-HeatExchanger(Model, 'Boiler', PPT=5, HEX_type='SimpleHEX',
-              HeatAdded=True, Hot_In_state=None, Hot_Out_state=None,
-              Cold_In_state='4', Cold_Out_state='1', Calculate=True)
-
-Model.ModelSummary()
-
-# Create plotter
-plotter = CyclePlotter(Model)
-
-# Generate all plots
 plotter.plot_Ts_diagram(['1', '2', '3', '4', '1'])
+```
+
+Every method returns its matplotlib `fig, ax` (or, for a HEX profile, the pinch
+value), so you can adjust anything afterwards. Every method can also dump its
+data to CSV instead of — or as well as — drawing.
+
+---
+
+## The methods
+
+| Method | Draws | Returns |
+|---|---|---|
+| `plot_Ts_diagram(...)` | Temperature–entropy, with saturation dome | `fig, ax` |
+| `plot_Ph_diagram(...)` | log-Pressure–enthalpy, with dome | `fig, ax` |
+| `plot_hs_diagram(...)` | Enthalpy–entropy (Mollier), with dome | `fig, ax` |
+| `plot_hex_profile(hex_id, ...)` | Hot/cold temperature profile and ΔT | `min_dT` (float, K) |
+| `plot_exergy_bar(...)` | Exergy destruction per component | `fig, ax` |
+| `plot_exergy_pie(...)` | Share of total exergy destruction | `fig, ax` |
+| `plot_energy_summary(...)` | Grouped bars: work and heat | `fig, ax` |
+| `export_all_points(...)` | *(no plot)* every state to CSV | path |
+| `export_all_components(...)` | *(no plot)* every component to CSV | path |
+
+Solve the model first. An unsolved point has no `T` or `S` to plot, and the
+plotter warns and skips it rather than drawing nonsense.
+
+---
+
+## Cycle diagrams
+
+The three cycle diagrams share a signature:
+
+```python
+plot_Ts_diagram(loop_points=None, fluid=None, show_dome=True,
+                show_labels=True, title='T-s Diagram', figsize=(10, 7),
+                save_csv=False, csv_path=None,
+                process_path=True, path_N=60)
+```
+
+| Parameter | Default | Description |
+|---|---|---|
+| `loop_points` | `None` | Point names **in cycle order**, first repeated last to close the loop. `None` scatters every point in the model. |
+| `fluid` | `None` | Fluid for the saturation dome. Auto-detected from the first point. |
+| `show_dome` | `True` | Draw the saturation dome behind the cycle |
+| `show_labels` | `True` | Annotate each point |
+| `title` | varies | Plot title |
+| `figsize` | `(10, 7)` | Inches |
+| `save_csv` | `False` | Also write the plotted data to CSV |
+| `csv_path` | `None` | Where. Auto-generates a timestamped name if omitted. |
+| `process_path` | `True` | Trace the real process between points instead of joining them with straight lines |
+| `path_N` | `60` | Points sampled per process segment |
+
+### A cycle is not a polygon
+
+`process_path=True` is the default and you should normally leave it alone, but
+it's worth understanding what it does.
+
+Joining state points with straight lines is wrong, because the line between two
+points **is** the process, and most processes are curves. Boiling at constant
+pressure is the clearest case: heating water from sub-cooled liquid to
+superheated steam passes through
+
+**sub-cooled → saturated liquid → saturated vapour → superheated**
+
+with a sharp kink at each saturation crossing and a dead-flat section between
+them, because temperature doesn't change while the fluid boils. A straight line
+from point 4 to point 1 cuts diagonally across the dome and misrepresents every
+part of it.
+
+ThermoSim now traces each segment properly:
+
+| Process | Path drawn |
+|---|---|
+| Isobaric heating / cooling | Constant `P`, stepping through `H` — saturation kinks inserted exactly |
+| Throttling | Constant `H` — a valve is isenthalpic, not a chord |
+| Turbine / pump / compressor | The **condition line**: the same isentropic efficiency applied at every intermediate pressure |
+| Anything else | Linear in `(P, H)`, which reproduces the two cases above automatically |
+
+The turbomachinery case deserves a note. Interpolating `(P, H)` linearly
+through an expansion makes entropy **fall** in mid-expansion —
+
+```
+s along a linear chord : 6.661 → 6.394 → 6.090 → 5.811 → 7.265 kJ/kg·K
+```
+
+— which no adiabatic machine does. ThermoSim instead derives the effective
+isentropic efficiency from the two endpoints and applies it at every
+intermediate pressure, giving the textbook condition line:
+
+```
+s along the condition line : 6.661 → 6.680 → 6.709 → 6.764 → 7.265 kJ/kg·K
+```
+
+Monotonic, as the second law requires, and the endpoints are still exactly the
+states your model solved.
+
+The efficiency is taken from the endpoints rather than from the component's
+`n_isen`, so the path stays correct even when you supplied the outlet state
+directly instead of an efficiency.
+
+**Set `process_path=False`** to get the old straight-line polygon — useful when
+you want a schematic rather than a thermodynamically faithful diagram, or when
+you're plotting points that aren't connected by real processes.
+
+Paths fall back to a straight line automatically, with no error, when a segment
+can't be traced: incompressible fluids like Therminol-66 (no dome to cross),
+unsolved points, or two points of different fluids.
+
+The CSV export still contains the **state points**, not the interpolated path —
+it's reference data, not plot data.
+
+```python
+plotter.plot_Ts_diagram(['1', '2', '3', '4', '1'],
+                        title='Rankine cycle, 80 bar / 480 °C')
+```
+
+**The order of `loop_points` is the order the line is drawn.** Get it wrong and
+you'll get a plausible-looking figure that traverses the cycle backwards.
+Repeat the first name at the end or the loop stays open.
+
+### Which diagram for which job
+
+| Diagram | Best for |
+|---|---|
+| **T-s** | Steam cycles. Area under the curve is heat; the dome shows wet expansion at a glance. |
+| **P-h** | Refrigeration and heat pumps. The universal convention — isenthalpic throttling is a vertical line. |
+| **h-s** (Mollier) | Turbine work, read directly as a vertical distance. |
+
+For a refrigeration cycle, reach for `plot_Ph_diagram` first:
+
+```python
 plotter.plot_Ph_diagram(['1', '2', '3', '4', '1'])
-plotter.plot_hs_diagram(['1', '2', '3', '4', '1'])
+```
+
+The valve appears as a straight vertical drop, which is exactly what
+isenthalpic means, and the evaporator and condenser are horizontal lines
+inside the dome.
+
+### Fluids without a dome
+
+Therminol-66 and the other incompressible fluids have no saturation dome. The
+plotter detects this and simply omits it — no error.
+
+> ⚠️ **Changed in 3.2.2.** Plain `'Water'` (capitalised) was listed as
+> incompressible, so anyone who wrote `'Water'` instead of `'water'` silently
+> got a dome-less diagram. CoolProp fluid names are case-insensitive and water
+> is an ordinary compressible fluid; only the `INCOMP::` backend entries belong
+> on that list.
+
+---
+
+## Heat exchanger profiles
+
+This is the most diagnostically useful plot in the package. It draws both
+temperature profiles against cumulative duty and, below, the ΔT between them —
+so you can see *where* the pinch is, not just how big it is.
+
+```python
+min_dT = plotter.plot_hex_profile('HX')
+print(f"pinch = {min_dT:.4f} K")
+```
+
+```
+pinch = 8.0000 K
+```
+
+| Parameter | Default | Description |
+|---|---|---|
+| `hex_id` | – | The **ID string** of the exchanger in `Model.Component` |
+| `div_N` | `200` | Discretisation segments |
+| `figsize` | `(12, 5)` | Inches |
+| `save_csv`, `csv_path` | `False`, `None` | As above |
+
+The returned `min_dT` is the number to check. It should equal your `PPT` when
+the pinch constraint did the work, and be comfortably larger when it didn't.
+
+### Resolution matters
+
+The pinch is a discretised minimum, so the answer depends on `div_N`:
+
+```python
+plotter.plot_hex_profile('HX', div_N=50)     # 9.3021 K
+plotter.plot_hex_profile('HX', div_N=200)    # 8.0000 K
+```
+
+The solver uses `div_N=100` internally by default. A coarse plot can miss the
+true pinch by more than a kelvin, so don't conclude your exchanger has margin
+it doesn't have — plot at 200 or more before believing a comfortable number.
+
+### Checking a pinch that wasn't enforced
+
+An exchanger with **0 or 1 unknowns** is closed by the energy balance alone.
+`PPT` is *not* what determines the answer, so the resulting profile may violate
+it — and ThermoSim won't stop you:
+
+```python
+print(plotter.plot_hex_profile('HRSG'))
+```
+
+```
+-12.904385580022222
+```
+
+A **negative** minimum ΔT means the temperature profiles cross: the "cold"
+stream is hotter than the hot one somewhere inside. That model is physically
+impossible even though every component reported `Solved: True`.
+
+This is the single most valuable habit on this page: **after solving any
+fully-specified exchanger, plot its profile and check the sign.** See
+[Example Combined Cycle](Example-Combined-Cycle), where exactly this catches a
+bad stack temperature.
+
+`SimpleHEX` has no internal profile and raises if you ask for one:
+
+```
+ValueError: SimpleHEX has only two points — no internal profile.
+```
+
+---
+
+## Exergy charts
+
+```python
+plotter.plot_exergy_bar()
 plotter.plot_exergy_bar(as_percentage=True)
 plotter.plot_exergy_pie()
+```
+
+Both read `Ex_D` from every component and **silently skip any whose `Ex_D` is
+the string `"Not Calculated"`** — typically a one-sided boiler. That's the
+right behaviour, but it means the chart's total can be smaller than you
+expect. Check `Model.Total_Ex_d` against the sum if the numbers matter.
+
+`as_percentage=True` is usually the more useful view, because the question
+exergy analysis answers is "which component should I improve first", and that's
+a ranking question.
+
+---
+
+## Energy summary
+
+```python
 plotter.plot_energy_summary()
 ```
 
----
+Grouped bars for turbine work, pump work, heat added and heat rejected. It
+classifies components by type and by their `HeatAdded` flag, so a heat
+exchanger with `HeatAdded=None` (internal recuperation) is correctly left out
+of both heat categories.
 
-## Complete Example with CSV Export
-
-```python
-from ThermoSim import (
-    ThermodynamicModel, Turbine, Pump, HeatExchanger,
-)
-from ThermoSim.plotting import CyclePlotter
-import os
-
-# Build and solve cycle (same as above)
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-Model.add_point('water', '1', P=8e6, T=753.15, Mass_flowrate=1)
-Model.add_point('water', '2', P=0.008e6)
-Model.add_point('water', '3', P=0.008e6, Q=0)
-Model.add_point('water', '4', P=8e6)
-
-Turbine(Model, 'Turbine', '1', '2', n_isen=0.85, Calculate=True)
-HeatExchanger(Model, 'Condenser', PPT=5, HEX_type='SimpleHEX',
-              HeatAdded=False, Hot_In_state='2', Hot_Out_state='3',
-              Cold_In_state=None, Cold_Out_state=None, Calculate=True)
-Pump(Model, 'Pump', '3', '4', n_isen=0.85, Calculate=True)
-HeatExchanger(Model, 'Boiler', PPT=5, HEX_type='SimpleHEX',
-              HeatAdded=True, Hot_In_state=None, Hot_Out_state=None,
-              Cold_In_state='4', Cold_Out_state='1', Calculate=True)
-
-Model.ModelSummary()
-
-# Create output directory
-os.makedirs('output/plots', exist_ok=True)
-
-# Create plotter
-plotter = CyclePlotter(Model)
-
-# Generate plots with CSV export
-plotter.plot_Ts_diagram(
-    ['1', '2', '3', '4', '1'],
-    save_csv=True,
-    csv_path='output/plots/Ts_diagram.csv'
-)
-
-plotter.plot_Ph_diagram(
-    ['1', '2', '3', '4', '1'],
-    save_csv=True,
-    csv_path='output/plots/Ph_diagram.csv'
-)
-
-plotter.plot_hs_diagram(
-    ['1', '2', '3', '4', '1'],
-    save_csv=True,
-    csv_path='output/plots/hs_diagram.csv'
-)
-
-plotter.plot_exergy_bar(
-    as_percentage=True,
-    save_csv=True,
-    csv_path='output/plots/exergy_bar.csv'
-)
-
-plotter.plot_exergy_pie(
-    save_csv=True,
-    csv_path='output/plots/exergy_pie.csv'
-)
-
-plotter.plot_energy_summary(
-    save_csv=True,
-    csv_path='output/plots/energy_summary.csv'
-)
-
-# Export complete data
-plotter.export_all_points('output/plots/all_state_points.csv')
-plotter.export_all_components('output/plots/all_components.csv')
-
-print("✓ All plots and data exported to output/plots/")
-```
-
-**Directory Structure After Export:**
-```bash
-output/plots/
-├── Ts_diagram.csv
-├── Ph_diagram.csv
-├── hs_diagram.csv
-├── exergy_bar.csv
-├── exergy_pie.csv
-├── energy_summary.csv
-├── energy_summary_detailed.csv
-├── all_state_points.csv
-└── all_components.csv
-```
+> ⚠️ **Changed in 3.2.2.** The import-failure fallback path referenced
+> `Compressor` without importing it, raising `NameError` instead of degrading
+> gracefully.
 
 ---
 
-## Batch Processing Example
+## Getting the data out
 
-Process multiple cycles and export data:
+Every plotting method takes `save_csv=True`:
 
 ```python
-from ThermoSim.plotting import CyclePlotter
-import pandas as pd
-
-# Assume you have multiple models
-models = {
-    'Case_1_Low_Pressure': Model_1,
-    'Case_2_Med_Pressure': Model_2,
-    'Case_3_High_Pressure': Model_3,
-}
-
-# Process each case
-all_results = []
-
-for case_name, model in models.items():
-    plotter = CyclePlotter(model)
-    
-    # Export data
-    plotter.export_all_points(f'results/{case_name}_points.csv')
-    plotter.export_all_components(f'results/{case_name}_components.csv')
-    
-    # Plot with auto-generated filenames
-    plotter.plot_Ts_diagram(
-        ['1', '2', '3', '4', '1'],
-        save_csv=True,
-        title=f'{case_name} - T-s Diagram'
-    )
-    
-    plotter.plot_exergy_bar(
-        as_percentage=True,
-        save_csv=True
-    )
-    
-    print(f"✓ Processed {case_name}")
-
-print("✓ All cases processed")
+plotter.plot_Ts_diagram(['1', '2', '3', '4', '1'],
+                        save_csv=True, csv_path='ts.csv')
 ```
+
+```
+✓ T-s diagram data saved to: ts.csv
+```
+
+```
+ Point  Entropy_kJ_per_kg_K  Temperature_C  Entropy_J_per_kg_K  Temperature_K
+     1             6.661264     480.000000         6661.263744     753.150000
+     2             7.264876      41.508765         7264.876139     314.658765
+     3             0.592491      41.508765          592.491156     314.658765
+     4             0.592491      41.750886          592.491156     314.900886
+     1             6.661264     480.000000         6661.263744     753.150000
+```
+
+Note both unit systems in every file — SI for computation, engineering units
+for reading. Omit `csv_path` and you get a timestamped filename.
+
+The HEX profile export is the richest, one row per segment:
+
+```python
+plotter.plot_hex_profile('HX', save_csv=True, csv_path='profile.csv')
+```
+
+```
+['Heat_Transferred_kW', 'Hot_Temperature_C', 'Cold_Temperature_C',
+ 'Delta_T_K', 'Hot_Enthalpy_J_per_kg', 'Cold_Enthalpy_J_per_kg',
+ 'Hot_Pressure_Pa', 'Cold_Pressure_Pa']
+```
+
+201 rows at the default `div_N=200`. Everything you need to redraw the profile
+in Excel or a paper-quality plotting package.
+
+### Bulk export
+
+Two methods bypass plotting entirely:
+
+```python
+plotter.export_all_points('points.csv')
+plotter.export_all_components('components.csv')
+```
+
+```
+Component,Type,work,work_kW,Ex_D,Ex_D_kW,Solution_Status,Q,Q_kW
+Turbine,Turbine,1076280.94,1076.28,179967.04,179.97,True,,
+Condenser,HeatExchanger,,,110152.84,110.15,True,2099524.42,2099.52
+Pump,Pump,8046.05,8.05,-1.66e-08,-1.66e-11,True,,
+Boiler,HeatExchanger,,,Not Calculated,,True,3167759.32,3167.76
+```
+
+Blank cells are genuinely not-applicable — a turbine has no `Q`, a heat
+exchanger no `work`.
 
 ---
 
-## CSV Data Analysis Example
+## Customising
 
-Use exported CSV data for further analysis:
+The methods return matplotlib objects, so anything matplotlib does is
+available:
 
 ```python
-import pandas as pd
+fig, ax = plotter.plot_Ts_diagram(['1', '2', '3', '4', '1'])
+
+ax.set_xlim(0, 8)
+ax.axhline(374.0, ls='--', c='grey', lw=0.8)   # critical temperature
+ax.set_title('80 bar / 480 °C, η_t = 0.85')
+fig.savefig('rankine_Ts.png', dpi=300, bbox_inches='tight')
+```
+
+For consistent styling across many figures, set matplotlib's rcParams before
+plotting rather than editing each axis:
+
+```python
 import matplotlib.pyplot as plt
-
-# Load exported data
-df_points = pd.read_csv('all_state_points.csv')
-df_components = pd.read_csv('all_components.csv')
-df_exergy = pd.read_csv('exergy_bar.csv')
-
-# Analyze state points
-print("State Point Summary:")
-print(df_points[['Point', 'T_C', 'P_bar', 'H_kJ_per_kg']].to_string())
-
-# Calculate cycle efficiency
-turbine_work = df_components[df_components['Type'] == 'Turbine']['work_kW'].sum()
-pump_work = df_components[df_components['Type'] == 'Pump']['work_kW'].sum()
-heat_added = df_components[df_components['Type'] == 'HeatExchanger']['Q_kW'].max()
-
-net_work = turbine_work - pump_work
-thermal_efficiency = net_work / heat_added * 100
-
-print(f"\nCycle Performance:")
-print(f"Net Work Output: {net_work:.2f} kW")
-print(f"Thermal Efficiency: {thermal_efficiency:.2f}%")
-
-# Exergy analysis
-total_exergy = df_exergy['Exergy_Destruction_kW'].sum()
-print(f"Total Exergy Destruction: {total_exergy:.2f} kW")
-
-# Find worst component
-worst = df_exergy.loc[df_exergy['Exergy_Destruction_kW'].idxmax()]
-print(f"Largest Exergy Loss: {worst['Component']} ({worst['Percentage']:.1f}%)")
+plt.rcParams.update({'font.size': 11, 'figure.dpi': 120})
 ```
+
+`PlotConfig` holds the package's own defaults (colours, marker size, grid
+alpha) if you'd rather change them at source.
 
 ---
 
-## Tips and Best Practices
+## Headless machines
 
-### 1. Organize Output Files
-
-```python
-from datetime import datetime
-import os
-
-# Create timestamped directory
-timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-output_dir = f'results/run_{timestamp}'
-os.makedirs(output_dir, exist_ok=True)
-
-# Save all plots there
-plotter.plot_Ts_diagram(
-    ['1', '2', '3', '4', '1'],
-    save_csv=True,
-    csv_path=f'{output_dir}/Ts_diagram.csv'
-)
-```
-
-### 2. Validate Before Plotting
+On a server with no display, switch backend **before** importing the plotter:
 
 ```python
-# Check if model is solved
-if not all(comp.Solution_Status for comp in Model.Component.values()):
-    print("⚠️ Warning: Some components not solved")
+import matplotlib
+matplotlib.use('Agg')
 
-# Check for missing data
-for name, point in Model.Point.items():
-    if point.T is None or point.P is None:
-        print(f"⚠️ Warning: Point {name} has missing properties")
+from ThermoSim.plotting import CyclePlotter
 ```
 
-### 3. Handle Errors Gracefully
-
-```python
-try:
-    plotter.plot_hex_profile('Recuperator', save_csv=True)
-except ValueError as e:
-    print(f"Could not plot heat exchanger: {e}")
-```
-
-### 4. Combine CSV Files for Comparison
-
-```python
-import pandas as pd
-import glob
-
-# Load all Ts diagram CSVs
-csv_files = glob.glob('results/*/Ts_diagram.csv')
-combined = pd.concat([pd.read_csv(f) for f in csv_files], 
-                     keys=csv_files, names=['File', 'Row'])
-combined.to_csv('combined_Ts_data.csv')
-```
+Figures then go to files via `fig.savefig(...)`, and `save_csv=True` still
+works normally. Do this in CI and in any batch sweep.
 
 ---
 
-## Troubleshooting
+## Common errors
 
-### Issue: "No valid points to plot"
-**Cause:** State points have `None` values for required properties.  
-**Solution:** Ensure all components are solved before plotting.
+**`ValueError: Component 'X' not found in model`**
+Wrong ID, or the exchanger was replaced by a later one with the same ID.
+`list(Model.Component)` shows what's actually there.
 
-```python
-Model.ModelSummary()  # Check solution status
-```
+**`ValueError: X has not been solved yet.`**
+Solve before plotting. If you used `Model.Solve()`, check its return value —
+it may have converged with this component still failing.
 
-### Issue: CSV file not created
-**Cause:** Permission denied or invalid path.  
-**Solution:** Check directory exists and permissions.
+**`ValueError: SimpleHEX has only two points — no internal profile.`**
+By design. Switch the exchanger to `'double_pipe'`, `'Condenser'` or
+`'Evaporator'` if you need a profile.
 
-```python
-import os
-os.makedirs('output', exist_ok=True)
-plotter.plot_Ts_diagram(['1','2','3','4','1'], 
-                        save_csv=True, 
-                        csv_path='output/Ts.csv')
-```
+**`ValueError: X has a missing or zero mass flow rate (hot=None, cold=1.0)`**
+One side never got a flow. Run `Model.flow_graph_summary()` — see
+[Mass Flow Propagation](Mass-Flow-Propagation).
 
-### Issue: "Could not draw saturation dome"
-**Cause:** Fluid not supported by CoolProp or is incompressible.  
-**Solution:** Check fluid name or disable dome.
+> ⚠️ **Changed in 3.2.2.** This case divided by `None` and raised an opaque
+> `TypeError` instead.
 
-```python
-plotter.plot_Ts_diagram(['1','2','3','4','1'], show_dome=False)
-```
+**`UserWarning: Point '2' missing S or T`**
+An unsolved point in `loop_points`. It's skipped, so the cycle line has a gap.
 
-### Issue: Heat exchanger profile fails
-**Cause:** HEX type is `SimpleHEX` or not solved.  
-**Solution:** Use detailed HEX models (`double_pipe`, `Condenser`, `Evaporator`).
+**Cycle line traverses the wrong way**
+`loop_points` is in the wrong order. It's drawn exactly as listed.
 
----
+**No saturation dome**
+Either the fluid is genuinely incompressible (Therminol-66), or auto-detection
+failed. Pass `fluid='water'` explicitly.
 
-## API Reference Summary
-
-| Method | Purpose | CSV Export | Returns |
-|--------|---------|------------|---------|
-| `plot_Ts_diagram()` | Temperature-Entropy plot | ✅ | `fig, ax` |
-| `plot_Ph_diagram()` | Pressure-Enthalpy plot | ✅ | `fig, ax` |
-| `plot_hs_diagram()` | Enthalpy-Entropy plot | ✅ | `fig, ax` |
-| `plot_hex_profile()` | Heat exchanger profile | ✅ | `min_dT` |
-| `plot_exergy_bar()` | Exergy destruction bars | ✅ | `fig, ax` |
-| `plot_exergy_pie()` | Exergy destruction pie | ✅ | `fig, ax` |
-| `plot_energy_summary()` | Energy flow summary | ✅ | `fig, ax` |
-| `export_all_points()` | Export all state points | ✅ (only) | `csv_path` |
-| `export_all_components()` | Export all components | ✅ (only) | `csv_path` |
+**Nothing appears**
+No display. Use the `Agg` backend and `savefig`, as above.
 
 ---
 
-## Version Information
+## See also
 
-- **Version:** 2.0.0
-- **New Features:** CSV export for all plots, data export methods, improved error handling
-- **Breaking Changes:** None (backward compatible)
-- **Dependencies:** `pandas`, `matplotlib`, `numpy`, `CoolProp`
-
----
-
-## Additional Resources
-
-- [API Documentation](link-to-api-docs)
-- [Example Notebooks](link-to-examples)
-- [Troubleshooting Guide](link-to-troubleshooting)
-- [GitHub Repository](link-to-repo)
-
----
+- [Exergy Analysis](Exergy-Analysis) — what the exergy charts are showing
+- [Heat Exchanger](Heat-Exchanger) — `PPT` and the pinch
+- [Sensitivity Analysis](Sensitivity-Analysis) — plots across many runs
+- [Model Operations](Model-Operations) — `Point_print()` and the DataFrames

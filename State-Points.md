@@ -1,228 +1,252 @@
-A **state point** represents the thermodynamic condition of a fluid at a specific
-location in the cycle. It stores properties like pressure, temperature, enthalpy,
-entropy, quality, density, and exergy.
+# State Points
 
-## Creating a State Point
+A **state point** is one location in your cycle — the steam leaving the boiler,
+the water entering the pump. It holds the fluid's complete thermodynamic state
+at that location, plus its mass flow rate.
 
-### Method 1: Through the Model (Recommended)
+State points are `Prop` objects. You almost never create one directly; you call
+`Model.add_point()` and ThermoSim creates it for you.
+
+---
+
+## The two-property rule
+
+A pure substance's state is fixed by **exactly two** independent intensive
+properties. Give ThermoSim any two and it computes the rest through CoolProp.
 
 ```python
 from ThermoSim import ThermodynamicModel
 
 Model = ThermodynamicModel()
-Model.set_dead_state() #defult value is T0=298.15, P0=101325 
+Model.set_dead_state()
 
-Model.add_point('water', '1', P=1e6, T=500, Mass_flowrate=2.0)
+Model.add_point('water', '1', P=8e6, T=753.15, Mass_flowrate=1)
+print(Model.Point['1'])
 ```
 
-### Method 2: Directly
+```
+State: 1
+  Fluid     : water
+  P         : 8000000.00 Pa  (80.00 bar)
+  T         : 480.00 °C  (753.15 K)
+  H         : 3349645.17 J/kg
+  S         : 6661.2637 J/(kg·K)
+  Q         : None
+  Phase     : Superheated (184.99 K)
+  Mass flow : 1 kg/s
+  ex        : 1368149.834266134 J/kg
+  Ex        : 1368149.834266134 W
+```
+
+Two properties in, everything else out. `Mass_flowrate` doesn't count toward
+the two — it's extensive, not a state property.
+
+---
+
+## Parameters
+
+`Model.add_point(fluid, name, **properties)`
+
+| Parameter | Type | Description |
+|---|---|---|
+| `fluid` | `str` | CoolProp fluid name, e.g. `'water'`, `'R134a'`, `'Air'`. See [Fluids](Fluids). |
+| `name` | `str` | Your label for this point — `'1'`, `'turbine_out'`. Used as the key in `Model.Point`. |
+| `Mass_flowrate` | `float`, optional | kg/s. Needed for power, duty and total exergy. |
+
+Give **exactly two** of the following:
+
+| Property | Unit | Notes |
+|---|---|---|
+| `P` | Pa | Pressure. `8e6` is 80 bar. |
+| `T` | K | Temperature. `753.15` is 480 °C. |
+| `H` | J/kg | Specific enthalpy. |
+| `S` | J/(kg·K) | Specific entropy. |
+| `Q` | – | Vapour quality, 0 to 1. Only meaningful inside the saturation dome. |
+| `D` | kg/m³ | Density. |
+
+> **Units are always SI.** Pascals, kelvin, J/kg, kg/s. Bar, °C and kJ appear
+> only in printed output, never in input.
+
+---
+
+## Attributes
+
+After a point solves, these are available:
+
+| Attribute | Unit | Description |
+|---|---|---|
+| `P` `T` `H` `S` `Q` `D` | as above | The full state |
+| `Cp` | J/(kg·K) | Specific heat at constant pressure |
+| `phase` | `str` | Human-readable phase label |
+| `Mass_flowrate` | kg/s | May be `None` until the solver propagates it |
+| `ex` | J/kg | Specific flow exergy |
+| `Ex` | W | Total exergy rate, `ex × Mass_flowrate` |
+| `fluid` | `str` | Fluid name |
+| `StatePointName` | `str` | The point's label |
+| `Solution_Status` | `bool` | `True` once the state is fully determined |
+
+---
+
+## `Q` and `phase`
+
+`Q` is **numeric or `None`**:
+
+- inside the dome → a number from 0 to 1
+- outside the dome → `None` (quality is undefined there)
+
+The readable description lives in `phase`:
 
 ```python
 from ThermoSim.state import Prop
-from ThermoSim import config
 
-config.set_dead_state(T0=298.15, P0=101325)
-
-pt = Prop('water', 'my_point', P=1e6, T=500, Mass_flowrate=2.0)
-print(pt)
+Prop('water', 'a', P=101325, Q=0)      # Q = 0      phase = 'Saturated liquid'
+Prop('water', 'b', P=0.008e6, Q=0.85)  # Q = 0.85   phase = 'Two-phase (Q=0.8500)'
+Prop('water', 'c', P=8e6, T=753.15)    # Q = None   phase = 'Superheated (184.99 K)'
+Prop('water', 'd', P=8e6, T=310)       # Q = None   phase = 'Sub-cooled (258.16 K)'
 ```
 
-## Required Inputs
+The number in brackets is the margin from saturation in kelvin — 184.99 K of
+superheat, 258.16 K of sub-cooling.
 
-Every state point needs:
-1. **Fluid name** (string)
-2. **State point name** (unique string identifier)
-3. **Exactly 2 independent thermodynamic properties**
+> ⚠️ **Changed in 3.2.2.** `Q` used to be overwritten with the descriptive
+> string for single-phase states, so `point.Q` could return
+> `'Superheated (184.99 K)'` where you expected a number. Any arithmetic or
+> comparison on `Q` was unsafe. If your code printed `point.Q` as a label,
+> switch to `point.phase`. See the [Migration Guide](Migration-Guide).
 
-| Property | Symbol | Unit | Key |
-|---|---|---|---|
-| Pressure | P | Pa | `P` |
-| Temperature | T | K | `T` |
-| Specific Enthalpy | h | J/kg | `H` |
-| Specific Entropy | s | J/(kg·K) | `S` |
-| Quality (vapour fraction) | x | 0–1 | `Q` |
-| Density | ρ | kg/m³ | `D` |
+---
 
-## Optional Inputs
+## Exergy
 
-| Parameter | Type | Unit | Description |
-|---|---|---|---|
-| `Mass_flowrate` | float | kg/s | Mass flow rate at this point |
+Every point computes its specific flow exergy against the dead state:
 
-## Calculated Properties
+**ex = (h − h₀) − T₀(s − s₀)**
 
-When you provide 2 properties, all others are automatically calculated:
-
-| Property | Attribute | Unit |
-|---|---|---|
-| Pressure | `.P` | Pa |
-| Temperature | `.T` | K |
-| Enthalpy | `.H` | J/kg |
-| Entropy | `.S` | J/(kg·K) |
-| Quality | `.Q` | 0–1 or descriptive string |
-| Density | `.D` | kg/m³ |
-| Specific heat | `.Cp` | J/(kg·K) |
-| Specific exergy | `.ex` | J/kg |
-| Exergy rate | `.Ex` | W (only if mass flow is given) |
-
-## All Valid Input Combinations
-
-### Case 1: Pressure + Temperature (Most Common)
+`ex` is always available. `Ex` needs a mass flow rate:
 
 ```python
-Model.add_point('water', '1', P=8e6, T=753.15)
+p = Prop('water', 'x', P=1e6, T=500)
+p.ex   # 860906.7 J/kg
+p.Ex   # None — no mass flow given
 ```
 
-> ⚠️ Cannot be used in the two-phase region. Use P+Q or P+H instead.
-
-### Case 2: Pressure + Enthalpy
+Set the dead state once, before adding points:
 
 ```python
-Model.add_point('water', '2', P=0.7e6, H=2800000)
+Model.set_dead_state(T0=298.15, P0=101325)   # these are the defaults
 ```
 
-> Works in all regions including two-phase.
+See [Exergy Analysis](Exergy-Analysis).
 
-### Case 3: Pressure + Entropy
+---
+
+## Worked example: expansion through a turbine
+
+Find the outlet state of an ideal (isentropic) expansion by carrying entropy
+across, then compare with a real turbine at 85 % efficiency.
 
 ```python
-Model.add_point('water', '3', P=0.7e6, S=7200)
+from ThermoSim import ThermodynamicModel
+from ThermoSim.state import Prop
+
+Model = ThermodynamicModel()
+Model.set_dead_state()
+
+# Inlet: 80 bar, 480 °C
+inlet = Model.add_point('water', 'in', P=8e6, T=753.15, Mass_flowrate=1)
+
+# Ideal outlet at 0.08 bar: same entropy as the inlet
+ideal = Prop('water', 'ideal', P=0.008e6, S=inlet.S)
+
+# Real outlet: 85 % of the ideal enthalpy drop
+h_real = inlet.H - 0.85 * (inlet.H - ideal.H)
+real = Prop('water', 'real', P=0.008e6, H=h_real)
+
+print(f"inlet   h = {inlet.H/1e3:8.1f} kJ/kg   {inlet.phase}")
+print(f"ideal   h = {ideal.H/1e3:8.1f} kJ/kg   Q = {ideal.Q:.4f}")
+print(f"real    h = {real.H/1e3:8.1f} kJ/kg   Q = {real.Q:.4f}")
+print(f"ideal work = {(inlet.H - ideal.H)/1e3:.1f} kJ/kg")
+print(f"real  work = {(inlet.H - real.H)/1e3:.1f} kJ/kg")
 ```
 
-### Case 4: Pressure + Quality (Saturation)
+```
+inlet   h =   3349.6 kJ/kg   Superheated (184.99 K)
+ideal   h =   2083.4 kJ/kg   Q = 0.7949
+real    h =   2273.4 kJ/kg   Q = 0.8739
+ideal work = 1266.2 kJ/kg
+real  work = 1076.3 kJ/kg
+```
+
+Both outlets land inside the dome, so `Q` is numeric for both. The real
+expansion ends **drier** than the ideal one — Q = 0.874 against 0.795 —
+because the irreversibility that costs you 190 kJ/kg of work doesn't leave the
+steam; it stays behind as enthalpy. Less work out means more energy still in
+the fluid, so less of it has condensed.
+
+Note that `add_point` returns the point it created, so you can capture it
+directly instead of going back through `Model.Point['in']`. Both refer to the
+same object.
+
+In practice you'd use the [Turbine](Turbine) component, which does all of this
+for you.
+
+---
+
+## Modifying a point
+
+Assigning a property re-solves the state:
 
 ```python
-# Saturated liquid
-Model.add_point('water', '4', P=0.008e6, Q=0)
-
-# Saturated vapour
-Model.add_point('water', '5', P=0.008e6, Q=1)
-
-# Two-phase mixture (30% vapour)
-Model.add_point('water', '6', P=0.008e6, Q=0.3)
+p = Model.add_point('water', 'x', P=1e6, T=500)
+p.T = 600        # re-solves at P = 1e6, T = 600
 ```
 
-### Case 5: Temperature + Quality
+The attribute you assign always wins. The second property is taken from
+whatever else is known, in the fixed order **P → T → H → S → Q → D**. So on a
+point that knows `T` and `H`, assigning `P` re-solves at constant **T** and
+discards the old `H`.
+
+Setting a property on a point with nothing else known simply stores it and
+waits:
 
 ```python
-# Saturated liquid at 100°C
-Model.add_point('water', '7', T=373.15, Q=0)
+p = Prop('water', 'y')
+p.P = 1e6        # stored; no solve attempted yet
+p.T = 400        # now there are two — solves here
 ```
 
-### Case 6: Temperature + Entropy
+---
 
-```python
-Model.add_point('water', '8', T=500, S=7000)
-```
+## Common errors
 
-## Quality Labels
+**`ValueError: Invalid property 'X'. Valid keys: ...`**
+You passed a property key that isn't one of `P T H S Q D`. Check for typos and
+remember the keys are case-sensitive and capitalised.
 
-The `.Q` attribute shows extra information:
+**`ValueError: State 'e': provide exactly 2 independent properties, got 3`**
+You gave three. Drop one — with two, the third is computed for you.
 
-| Condition | `.Q` value |
-|---|---|
-| Saturated liquid | `0.0` |
-| Two-phase | `0.0 – 1.0` |
-| Saturated vapour | `1.0` |
-| Subcooled liquid | `"Sub-cooled (X.XX K)"` |
-| Superheated vapour | `"Superheated (X.XX K)"` |
+**Point never solves; `Solution_Status` stays `False`**
+You gave only one property. This is legal (ThermoSim waits, in case a component
+supplies the second), but if nothing ever supplies it the point stays
+undefined. This is normal for outlet points, whose enthalpy a component fills
+in later.
 
-## Exergy Calculation
+**`ValueError` from CoolProp on assignment**
+The combination is outside the fluid's valid range, or the two properties
+aren't independent — `P` and `T` cannot fix a state *inside* the saturation
+dome, because they're not independent there. Use `P` with `Q` or `H` instead.
 
-Exergy is calculated automatically using the dead state:
+**Two properties that don't intersect**
+Asking for a state that doesn't exist — a pressure above critical with a
+quality, say — raises from CoolProp. Check the [Fluids](Fluids) page for
+valid ranges.
 
-```
-ex = (h - h₀) - T₀ × (s - s₀)
-Ex = ṁ × ex
-```
+---
 
-Where `h₀` and `s₀` are enthalpy and entropy at the dead state (T₀, P₀).
+## See also
 
-```python
-Model.set_dead_state(T0=298.15, P0=101325)  # 25°C, 1 atm
-
-Model.add_point('water', '1', P=8e6, T=753.15, Mass_flowrate=1)
-
-pt = Model.Point['1']
-print(f"Specific exergy: {pt.ex:.0f} J/kg")
-print(f"Exergy rate:     {pt.Ex:.0f} W")
-```
-
-> If `Mass_flowrate` is `None`, then `.Ex` will be `None` but `.ex` is still calculated.
-
-## Accessing Properties
-
-```python
-pt = Model.Point['1']
-
-print(pt.P)               # Pressure in Pa
-print(pt.T)               # Temperature in K
-print(pt.T - 273.15)      # Temperature in °C
-print(pt.H)               # Enthalpy in J/kg
-print(pt.S)               # Entropy in J/(kg·K)
-print(pt.Q)               # Quality or phase description
-print(pt.D)               # Density in kg/m³
-print(pt.Cp)              # Specific heat in J/(kg·K)
-print(pt.ex)              # Specific exergy in J/kg
-print(pt.Ex)              # Exergy rate in W
-print(pt.Mass_flowrate)   # Mass flow rate in kg/s
-print(pt.fluid)           # Fluid name
-print(pt.StatePointName)  # Point name
-```
-## Updating Properties
-
-```python
-pt = Model.Point['1']
-print(pt)
-pt.P = 7e5
-print(pt)
-```
-This will update the pressure as well as other properties of the object #pt#.
-If you want to update the state point in the model, then you have to update the pressure of the state point in the model.
-```python
-Model.Point['1'].P = 7e5
-
-```
-
-## Print All State Points
-
-```python
-# Default columns
-Model.Point_print()
-
-# Custom columns
-Model.Point_print(header=['StatePointName', 'P', 'T', 'H', 'S', 'Q', 'ex'])
-```
-
-## Partially Defined State Points
-
-You can create a state point with only **one** known property.
-The component connected to it will calculate the rest.
-
-```python
-# Only pressure known — turbine/pump will calculate H, T, etc.
-Model.add_point('water', '2', P=0.008e6)
-
-# Only pressure and quality known
-Model.add_point('water', '3', P=0.008e6, Q=0)
-```
-
-## Therminol66 (Custom Fluid)
-
-For Therminol66, only `P+T` or `P+H` inputs are supported:
-
-```python
-Model.add_point('Therminol66', 'hot1', P=1e5, T=573.15, Mass_flowrate=5)
-Model.add_point('Therminol66', 'hot2', P=1e5, H=500000)
-```
-
-> Requires `T66.json` file in the package directory.
-
-## Common Errors
-
-| Error | Cause | Fix |
-|---|---|---|
-| `"provide exactly 2 properties"` | Gave 0, 1, or 3+ properties | Give exactly 2 |
-| `"Invalid property 'X'"` | Used wrong key name | Use: P, T, H, S, Q, D |
-| `"CoolProp error"` | Properties are outside valid range | Check units (Pa, K, J/kg) |
-| Near-saturation warning | T and P land exactly on saturation curve | Use Q instead of T |
+- [Fluids](Fluids) — fluid names, ranges, Therminol-66
+- [Model Operations](Model-Operations) — managing points in a model
+- [Exergy Analysis](Exergy-Analysis) — the dead state and `Ex_D`
+- [Migration Guide](Migration-Guide) — the `Q` → `phase` change

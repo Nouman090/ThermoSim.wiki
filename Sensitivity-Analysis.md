@@ -1,402 +1,412 @@
-The `SensitivityAnalyzer` lets you study how cycle performance changes 
-when you vary one or more design parameters. It also supports analyzing 
-existing CSV data files.
+# Sensitivity Analysis
 
-## Key Concept: Build Function
+`SensitivityAnalyzer` runs your cycle hundreds of times with different
+parameters and tabulates the results. It answers the questions you'd otherwise
+answer by editing a script and squinting: which parameter matters most, where
+the optimum is, whether two parameters interact.
 
-You write a **build function** that takes a dictionary of parameters and 
-returns a fully-solved model. The analyzer calls this function many times 
-with different parameter values.
+The design rests on one idea: **you supply a build function**, and the analyzer
+calls it. Each run builds a fresh model, so nothing leaks between evaluations.
+
+---
+
+## The build function
+
+A function that takes a dict of parameters and returns a **solved** model.
 
 ```python
-def build_my_cycle(params):
-    """Build and solve a cycle from parameters."""
+from ThermoSim import ThermodynamicModel, Turbine, Pump, HeatExchanger
+
+def build_rankine(params):
     M = ThermodynamicModel()
     M.set_dead_state()
-    
-    T1 = params['T1']
-    P1 = params['P1']
-    eta_t = params['eta_t']
-    # ... define state points and components ...
-    
-    
-    M.Solve()
-    return M   # return the solved model
+
+    M.add_point('water', '1', P=params['P1'], T=params['T1'], Mass_flowrate=1)
+    M.add_point('water', '2', P=params['P_cond'])
+    M.add_point('water', '3', P=params['P_cond'], Q=0)
+    M.add_point('water', '4', P=params['P1'])
+
+    Turbine(M, 'Turbine', '1', '2', n_isen=params['eta_t'], Calculate=True)
+    HeatExchanger(M, 'Condenser', PPT=5, HEX_type='SimpleHEX', HeatAdded=False,
+                  Hot_In_state='2', Hot_Out_state='3',
+                  Cold_In_state=None, Cold_Out_state=None, Calculate=True)
+    Pump(M, 'Pump', '3', '4', n_isen=params['eta_p'], Calculate=True)
+    HeatExchanger(M, 'Boiler', PPT=5, HEX_type='SimpleHEX', HeatAdded=True,
+                  Hot_In_state=None, Hot_Out_state=None,
+                  Cold_In_state='4', Cold_Out_state='1', Calculate=True)
+    return M
 ```
 
-## Setup
+Three rules:
+
+1. **Build everything inside.** A new `ThermodynamicModel` every call. Reusing
+   one across runs gives you results contaminated by the previous parameters.
+2. **Return a solved model.** Either `Calculate=True` throughout, or end with
+   `M.Solve()`.
+3. **Don't call `ModelSummary()`.** The analyzer calls it for you, with
+   `verbose=False`. Calling it yourself prints a full table per evaluation
+   point.
+
+Then the base case:
 
 ```python
-from ThermoSim.analysis import SensitivityAnalyzer
-import numpy as np
-
-# Base parameter values
-base_params = {
-    'T1': 753.15,
-    'P1': 8e6,
-    'P_cond': 0.008e6,
-    'eta_t': 0.85,
-    'eta_p': 0.85,
+base = {
+    'T1':     753.15,      # 480 °C
+    'P1':     8e6,         # 80 bar
+    'P_cond': 0.008e6,     # 0.08 bar
+    'eta_t':  0.85,
+    'eta_p':  1.0,
 }
 
-# For parametric sweeps
-sa = SensitivityAnalyzer(build_my_cycle, base_params)
-
-# For CSV-only analysis (no build function needed)
-sa_csv = SensitivityAnalyzer()
+from ThermoSim.analysis import SensitivityAnalyzer
+sa = SensitivityAnalyzer(build_rankine, base)
 ```
 
-## 1. Single-Parameter Sweep
+Every sweep overrides one or two keys and leaves the rest at base values.
 
-Vary **one** parameter while keeping everything else at base values.
+---
+
+## Single-parameter sweep
 
 ```python
-df = sa.single_sweep(
-    param_name='T1',                                    # which parameter
-    values=np.arange(623.15, 873.15, 25),              # values to try
-    outputs={                                           # what to measure
-        'Efficiency (%)':   lambda m: m.Efficiency,
-        'Net Power (kW)':   lambda m: m.Net_power / 1e3,
-    },
-    x_label='Turbine Inlet Temperature [K]',
-    save_to='sweep_T1.csv'                             # optional: save results
-)
-
-print(df)  # results as a DataFrame
+single_sweep(param_name, values, outputs, x_label=None,
+             figsize=(10, 6), plot=True, save_to=None)
 ```
 
-## 2. Multi-Output Sweep
+| Parameter | Description |
+|---|---|
+| `param_name` | Key in `base_params` to vary |
+| `values` | Array of values to try |
+| `outputs` | `{display_name: callable(model) -> float}` |
+| `x_label` | X-axis label (defaults to `param_name`) |
+| `plot` | Draw the chart. `False` for data only. |
+| `save_to` | Path to write the results CSV |
 
-Plot multiple outputs on one chart with separate y-axes.
+**Returns** a `DataFrame` — one column per output, plus the parameter.
+
+```python
+import numpy as np
+
+df = sa.single_sweep(
+    param_name='T1',
+    values=np.arange(623.15, 873.15, 25),
+    outputs={
+        'Efficiency (%)': lambda m: m.Efficiency,
+        'Net Power (kW)': lambda m: m.Net_power / 1e3,
+    },
+    x_label='Turbine inlet temperature [K]',
+)
+print(df.to_string(index=False))
+```
+
+```
+ Efficiency (%)  Net Power (kW)     T1
+      32.159746      902.481109 623.15
+      32.453260      936.296107 648.15
+      32.748300      968.524716 673.15
+      33.047209      999.951129 698.15
+      33.350935     1031.025829 723.15
+      33.659734     1062.026578 748.15
+      33.973499     1093.133274 773.15
+      34.291923     1124.466731 798.15
+      34.614601     1156.110330 823.15
+      34.941077     1188.122785 848.15
+```
+
+250 K of extra superheat buys 2.8 efficiency points and 32 % more power. Worth
+knowing before you argue for a more expensive boiler.
+
+### The `outputs` dict
+
+Anything callable on a solved model works, which means the whole model is
+available, not just the headline numbers:
+
+```python
+outputs={
+    'Efficiency (%)':    lambda m: m.Efficiency,
+    'Net Power (kW)':    lambda m: m.Net_power / 1e3,
+    'Turbine work (kW)': lambda m: m.Component['Turbine'].work / 1e3,
+    'Exit quality':      lambda m: m.Point['2'].Q,
+    'Exergy dest. (kW)': lambda m: m.Total_Ex_d / 1e3,
+    'Boiler duty (MW)':  lambda m: m.Component['Boiler'].Q / 1e6,
+}
+```
+
+`'Exit quality'` is worth including on any steam sweep — it's the constraint
+that usually bites before efficiency stops improving.
+
+### Failures don't stop the sweep
+
+If a parameter value produces an unsolvable cycle, the analyzer warns, records
+`NaN`, and carries on:
+
+```
+UserWarning: P1=25000000.0 failed: [Boiler] PPT violation ...
+```
+
+`NaN` rows are excluded from the plots automatically. Always scan for warnings
+before trusting a sweep — a run of `NaN`s at one end usually means you've swept
+past a physical limit, which is itself the answer.
+
+---
+
+## Multi-output sweep
+
+`multi_output_sweep()` takes the same arguments and puts every output on one
+chart with multiple y-axes. Use it when the outputs share an x-axis and you
+want to see them trade off.
 
 ```python
 df = sa.multi_output_sweep(
     param_name='P1',
-    values=np.arange(4e6, 16e6, 1e6),
+    values=np.arange(4e6, 16e6, 2e6),
     outputs={
         'Efficiency (%)':    lambda m: m.Efficiency,
         'Net Power (kW)':    lambda m: m.Net_power / 1e3,
         'Turbine Work (kW)': lambda m: m.Component['Turbine'].work / 1e3,
     },
-    x_label='Boiler Pressure [Pa]',
-    save_to='sweep_P1_multi.csv'                       # optional: save results
+    x_label='Boiler pressure [Pa]',
 )
+print(df.to_string(index=False))
 ```
 
-## 3. Two-Parameter Contour Plot
+```
+ Efficiency (%)  Net Power (kW)  Turbine Work (kW)         P1
+      31.531053     1016.038167        1020.060583  4000000.0
+      32.847578     1049.644696        1055.679778  6000000.0
+      33.722098     1068.234897        1076.280944  8000000.0
+      34.352785     1078.357982        1088.413302 10000000.0
+      34.827371     1082.916615        1094.979526 12000000.0
+      35.192272     1083.445958        1097.514790 14000000.0
+```
 
-Vary **two** parameters simultaneously and create a contour/heatmap.
+The two curves diverge, which is the point. Efficiency keeps climbing to
+14 MPa, but net power has flattened by 12 MPa and is about to fall. Raising
+boiler pressure at fixed superheat moves the expansion deeper into the dome —
+you gain efficiency and lose both power and blade life. Add `'Exit quality'`
+to the outputs and you'll see the constraint arrive.
+
+---
+
+## Two-parameter contour
+
+```python
+double_sweep(param1_name, param1_values, param2_name, param2_values,
+             output_name, output_func, figsize=(10, 8), save_to=None)
+```
+
+Runs the full grid — `len(p1) × len(p2)` evaluations — and draws a filled
+contour. **Returns** the long-form DataFrame, not the pivot.
 
 ```python
 df = sa.double_sweep(
-    param1_name='T1',
-    param1_values=np.arange(623.15, 873.15, 50),
-    param2_name='P1',
-    param2_values=np.arange(4e6, 14e6, 2e6),
+    param1_name='T1', param1_values=np.arange(673.15, 873.15, 50),
+    param2_name='P1', param2_values=np.arange(4e6, 14e6, 2e6),
     output_name='Efficiency (%)',
     output_func=lambda m: m.Efficiency,
-    save_to='sweep_2D.csv'                             # optional: save results
 )
+
+print(df.pivot_table(index='P1', columns='T1',
+                     values='Efficiency (%)').round(3).to_string())
 ```
 
-## 4. Analyzing Existing CSV Data
+```
+T1          673.15  723.15  773.15  823.15
+P1
+4000000.0   30.558  31.154  31.789  32.455
+6000000.0   31.889  32.478  33.099  33.745
+8000000.0   32.748  33.351  33.973  34.615
+10000000.0  33.343  33.973  34.608  35.252
+12000000.0  33.762  34.434  35.089  35.743
+```
 
-### Single-Parameter Analysis from CSV
+Read it in both directions. Down a column (raising pressure at fixed
+temperature) gains about 3.2 points; across a row (raising temperature at fixed
+pressure) gains about 1.9. Pressure is the stronger lever here — but the
+column gains are shrinking as you descend, and temperature's aren't. That
+curvature is exactly what a contour plot shows and a pair of single sweeps
+doesn't.
+
+Watch the cost: the grid above is 20 runs, but 20 × 20 is 400.
+
+---
+
+## Sensitivity indices
 
 ```python
-# Analyze previously saved results
-df = sa_csv.analyze_csv(
-    filename='sweep_T1.csv',
-    param_name='T1',
-    output_names=['Efficiency (%)', 'Net Power (kW)'],
-    x_label='Turbine Inlet Temperature [K]'
-)
+compute_sensitivity_indices(df, param_name, output_name)
 ```
 
-### Two-Parameter Analysis from CSV
+Reduces a sweep to a few numbers, so parameters in different units can be
+ranked against each other.
 
 ```python
-# Create contour plot from CSV data
-pivot = sa_csv.analyze_csv_double(
-    filename='sweep_2D.csv',
-    param1_name='T1',
-    param2_name='P1',
-    output_name='Efficiency (%)'
-)
+for p, vals in (('T1',     np.arange(623.15, 873.15, 25)),
+                ('eta_t',  np.arange(0.70, 1.01, 0.05)),
+                ('P_cond', np.arange(0.005e6, 0.02e6, 0.002e6)),
+                ('P1',     np.arange(4e6, 16e6, 1e6))):
+    d = sa.single_sweep(p, vals,
+                        outputs={'Efficiency (%)': lambda m: m.Efficiency},
+                        plot=False)
+    idx = sa.compute_sensitivity_indices(d, p, 'Efficiency (%)')
+    print(f"{p:8s} S={idx['sensitivity_index']:7.4f}  "
+          f"grad={idx['mean_gradient']:+.4e}  "
+          f"corr={idx['correlation']:+.4f}")
 ```
 
-### Compare Two CSV Files
+```
+T1        0.2715  grad=+1.2361e-02  corr=+0.9998
+eta_t     1.0076  grad=+3.9972e+01  corr=+1.0000
+P_cond    0.0719  grad=-2.2027e-04  corr=-0.9868
+P1        0.0816  grad=+3.4650e-07  corr=+0.9716
+```
+
+| Key | Meaning |
+|---|---|
+| `sensitivity_index` | Mean **elasticity**, `\|(dY/dX)·(X/Y)\|` — "a 1 % change in the parameter moves the output by S %". Dimensionless, always positive. |
+| `mean_gradient` | Raw slope, in output units per parameter unit. Carries the sign. |
+| `correlation` | Pearson correlation over the sweep |
+| `output_range`, `output_min`, `output_max` | Output span |
+| `param_min`, `param_max` | The range swept |
+
+### Reading these
+
+Turbine efficiency dominates at S ≈ 1.01 — cycle efficiency is very nearly
+*proportional* to it, which is what an elasticity of 1 means and exactly what
+first-law reasoning predicts. Inlet temperature is a quarter as influential.
+Boiler and condenser pressures are an order of magnitude weaker again.
+
+So: **spend your money on the turbine.** A point of isentropic efficiency
+returns roughly four times what a point of anything else does.
+
+Two cautions. The index is a mean of **absolute** elasticity, so it never
+tells you *direction* — `P_cond` has a strongly negative gradient (lower
+condenser pressure is better) and its index is still positive. Read
+`mean_gradient` or `correlation` for the sign.
+
+And elasticity is only meaningful over the range you swept. A parameter that's
+influential from 0.70 to 1.00 may be flat from 0.95 to 1.00. Quote the range
+with the number.
+
+> ⚠️ **Changed in 3.2.2.** `sensitivity_index` used to normalise **both** axes
+> to [0, 1] before taking the gradient. For any monotonic, near-linear sweep
+> the normalised rise and run are both 1, so it returned ≈ 1.0000 for every
+> parameter and could not rank anything — the one thing it exists to do. All
+> four numbers above were previously `1.0000`. Recorded values from 3.2.1 or
+> earlier carry no information; recompute them. `mean_gradient` is new.
+
+---
+
+## Saving and reloading
+
+Sweeps are slow enough that you don't want to repeat them.
+
+```python
+df = sa.single_sweep('T1', T_values, outputs={...},
+                     save_to='sweep_T1.csv')
+```
+
+```
+Results saved to: sweep_T1.csv
+```
+
+By default `save_results()` **won't overwrite** — it appends a timestamp and
+warns. Pass `overwrite=True` if you mean it:
+
+```python
+sa.save_results(df, 'sweep_T1.csv', overwrite=True)
+df = sa.load_results('sweep_T1.csv')
+```
+
+### Re-plotting saved data
+
+You can analyse a CSV without a build function at all — useful for data from a
+colleague, or from a run on a bigger machine:
+
+```python
+sa2 = SensitivityAnalyzer()                    # no build_func needed
+
+df = sa2.analyze_csv('sweep_T1.csv',
+                     param_name='T1',
+                     output_names=['Efficiency (%)', 'Net Power (kW)'])
+
+pivot = sa2.analyze_csv_double('grid.csv', 'T1', 'P1', 'Efficiency (%)')
+```
+
+`analyze_csv` sorts by the parameter first, so an out-of-order file still plots
+cleanly. Both raise a clear `ValueError` if a named column isn't in the file.
+
+### Comparing two runs
 
 ```python
 from ThermoSim.analysis import compare_csv_files
 
-# Compare baseline vs. optimized design
-compare_csv_files(
-    file1='baseline_sweep.csv',
-    file2='optimized_sweep.csv',
-    param_name='T1',
-    output_names=['Efficiency (%)', 'Net Power (kW)'],
-    labels=['Baseline', 'Optimized']
-)
+compare_csv_files('baseline.csv', 'reheat.csv',
+                  param_name='T1',
+                  output_names=['Efficiency (%)'],
+                  labels=['simple', 'with reheat'])
 ```
 
-## 5. Sensitivity Indices
+Overlays both datasets on one axis per output. The natural way to show that a
+design change helps across a whole operating range rather than at one point.
 
-Compute statistical sensitivity metrics from sweep results.
+---
 
-```python
-# After running a sweep
-df = sa.single_sweep('T1', np.arange(623, 873, 25),
-                     {'Efficiency (%)': lambda m: m.Efficiency})
+## Cost
 
-# Compute sensitivity metrics
-metrics = sa.compute_sensitivity_indices(df, 'T1', 'Efficiency (%)')
+Every evaluation builds and solves a complete model. A simple Rankine cycle is
+milliseconds; a combined cycle with pinch-analysis exchangers is a few hundred
+each, and root-finding cost is not constant across the parameter space.
 
-print(f"Sensitivity Index: {metrics['sensitivity_index']:.3f}")
-print(f"Correlation: {metrics['correlation']:.3f}")
-print(f"Output Range: {metrics['output_range']:.2f} %")
-print(f"Min/Max Output: {metrics['output_min']:.2f} / {metrics['output_max']:.2f} %")
-```
+- Start with 5–10 points to check the shape, then refine.
+- A 20 × 20 contour is 400 solves. Try 8 × 8 first.
+- `plot=False` skips figure creation, which matters in a loop.
+- On a headless machine set `matplotlib.use('Agg')` before importing, or the
+  sweep will stall trying to open a window.
 
-## 6. Save and Load Results
+---
 
-```python
-# Manual save
-sa.save_results(df, 'my_results.csv', overwrite=False)
+## Common problems
 
-# Manual load
-df_loaded = sa.load_results('my_results.csv')
-```
+**`ValueError: build_func is required for sweep analysis`**
+You constructed `SensitivityAnalyzer()` with no build function. Fine for
+`analyze_csv`, not for a sweep.
 
-## Complete Example
+**Every result is identical**
+Your build function ignores `params` and uses hard-coded numbers. Every value
+it should vary must come from the dict.
 
-```python
+**Every result is `NaN`**
+The build function raises on every call. Call it once by hand with `base` and
+read the traceback.
 
-import numpy as np
-from ThermoSim import (
-    ThermodynamicModel, Turbine, Pump, HeatExchanger,
-)
-from ThermoSim.analysis import SensitivityAnalyzer
+**A table appears for every evaluation point**
+Your build function calls `ModelSummary()`. Remove it — the analyzer calls it
+with `verbose=False`.
 
+> ⚠️ **Changed in 3.2.2.** `ModelSummary()` printed unconditionally, so a
+> 50-point sweep emitted thousands of lines regardless. It now takes `verbose`.
 
-def build_rankine(params):
-    M = ThermodynamicModel()
-    M.set_dead_state()
-    
-    M.add_point('water', '1', P=params['P1'],
-                T=params['T1'], Mass_flowrate=1)
-    M.add_point('water', '2', P=params['P_cond'])
-    M.add_point('water', '3', P=params['P_cond'], Q=0)
-    M.add_point('water', '4', P=params['P1'])
-    
-    Turbine(M, 'Turbine', '1', '2',
-            n_isen=params['eta_t'])
-    HeatExchanger(M, 'Condenser', PPT=5, HEX_type='SimpleHEX',
-                  HeatAdded=False,
-                  Hot_In_state='2', Hot_Out_state='3',
-                  Cold_In_state=None, Cold_Out_state=None)
-    Pump(M, 'Pump', '3', '4',
-         n_isen=params['eta_p'])
-    HeatExchanger(M, 'Boiler', PPT=5, HEX_type='SimpleHEX',
-                  HeatAdded=True,
-                  Hot_In_state=None, Hot_Out_state=None,
-                  Cold_In_state='4', Cold_Out_state='1')
-    M.Solve(verbose=0)
-    return M
+**`UserWarning: compute_sensitivity_indices: 'X' does not vary`**
+You passed a constant array. There's no sensitivity to compute.
 
+**`Output 'X' extraction failed at ...`**
+The lambda raised — usually `m.Point['2'].Q` on a run where the outlet left the
+dome and `Q` became `None`. Guard it:
+`lambda m: m.Point['2'].Q if m.Point['2'].Q is not None else 1.0`.
 
-base = {
-    'T1': 753.15,
-    'P1': 8e6,
-    'P_cond': 0.008e6,
-    'eta_t': 0.85,
-    'eta_p': 0.85,
-}
+**Efficiency is `nan` in every row of a refrigeration sweep**
+Correct behaviour: refrigeration cycles report `COP_R` and `COP_HP` and leave
+`Efficiency` as `nan`. Sweep the COP instead.
 
-sa = SensitivityAnalyzer(build_rankine, base)
+**`UserWarning: File exists. Saving as: sweep_20260815_143022.csv`**
+`save_results` won't overwrite by default. Pass `overwrite=True`.
 
-# Effect of turbine inlet temperature
-df_T1 = sa.single_sweep(
-    'T1', 
-    np.arange(623, 873, 25),
-    {'η (%)': lambda m: m.Efficiency},
-    x_label='T_turbine_in [K]',
-    save_to='T1_sweep.csv'
-)
+---
 
-# Effect of condenser pressure
-df_Pc = sa.single_sweep(
-    'P_cond', 
-    np.arange(0.004e6, 0.02e6, 0.002e6),
-    {'η (%)': lambda m: m.Efficiency},
-    x_label='P_condenser [Pa]',
-    save_to='Pcond_sweep.csv'
-)
+## See also
 
-# Two-parameter study
-df_2D = sa.double_sweep(
-    'T1', np.arange(623, 873, 50),
-    'P1', np.arange(4e6, 14e6, 2e6),
-    'Efficiency (%)', 
-    lambda m: m.Efficiency,
-    save_to='2D_sweep.csv'
-)
-
-#Multiple Outputs in single graph
-sw_m = sa.multi_output_sweep(
-     'T1', 
-    np.arange(623, 873, 25),
-    {'η (%)': lambda m: m.Efficiency,
-     'Turbine Power (kW)': lambda m: m.Component['Turbine'].work / 1e3,
-     'Net Power (kW)': lambda m: m.Net_power / 1e3},
-    x_label='T_turbine_in [K]',
-    save_to='T1_sweep.csv'
-)
-# Compute sensitivity
-metrics_T1 = sa.compute_sensitivity_indices(df_T1, 'T1', 'η (%)')
-metrics_Pc = sa.compute_sensitivity_indices(df_Pc, 'P_cond', 'η (%)')
-
-print(f"\nT1 Sensitivity: {metrics_T1['sensitivity_index']:.4f}")
-print(f"P_cond Sensitivity: {metrics_Pc['sensitivity_index']:.4f}")
-```
-
-## Analyzing Saved Data (No Re-computation)
-
-```python
-# Later, analyze without re-running simulations
-sa_analysis = SensitivityAnalyzer()
-
-# Load and plot
-df = sa_analysis.analyze_csv(
-    'T1_sweep.csv',
-    param_name='T1',
-    output_names=['η (%)']
-)
-
-# Compare baseline vs. modified design
-from ThermoSim.analysis import compare_csv_files
-
-compare_csv_files(
-    'baseline_T1_sweep.csv',
-    'modified_T1_sweep.csv',
-    param_name='T1',
-    output_names=['η (%)', 'Net Power (kW)'],
-    labels=['Baseline', 'Modified']
-)
-```
-
-## Output Functions
-
-The `outputs` dictionary maps display names to functions that extract 
-values from a solved model:
-
-```python
-# Cycle-level outputs
-lambda m: m.Efficiency                          # thermal efficiency (%)
-lambda m: m.Net_power                           # net power (W)
-lambda m: m.Q_in                                # heat input (W)
-lambda m: m.Q_out                               # heat rejected (W)
-lambda m: m.Total_Ex_d                          # total exergy destruction (W)
-
-# Component-level outputs
-lambda m: m.Component['Turbine'].work           # turbine work (W)
-lambda m: m.Component['Pump'].work              # pump work (W)
-lambda m: m.Component['Turbine'].Ex_D           # turbine Ex_D (W)
-
-# State-point outputs
-lambda m: m.Point['2'].T - 273.15               # temperature at state 2 (°C)
-lambda m: m.Point['2'].Q                        # quality at state 2
-lambda m: m.Component['HEX1'].UA                # UA value of a HEX
-```
-
-## Best Practices
-
-### 1. Error Handling
-The analyzer automatically catches errors during sweeps and marks failed 
-points as NaN. Check your results:
-
-```python
-df = sa.single_sweep(...)
-print(f"Failed runs: {df['Efficiency (%)'].isna().sum()}")
-```
-
-### 2. Save Your Results
-Always save parametric study results for later analysis:
-
-```python
-df = sa.single_sweep(..., save_to='results.csv')
-```
-
-### 3. Large Sweeps
-For computationally expensive models, start with coarse sweeps:
-
-```bash
-# Coarse sweep first
-values_coarse = np.arange(600, 900, 100)  # 4 points
-# Then refine interesting regions
-values_fine = np.arange(700, 800, 10)     # 11 points
-```
-
-### 4. Batch Processing
-For very large studies, consider running in batches:
-
-```python
-# Batch 1
-temps_batch1 = np.arange(623, 723, 25)
-df1 = sa.single_sweep('T1', temps_batch1, outputs, save_to='batch1.csv')
-
-# Batch 2
-temps_batch2 = np.arange(723, 873, 25)
-df2 = sa.single_sweep('T1', temps_batch2, outputs, save_to='batch2.csv')
-
-# Combine later
-import pandas as pd
-df_combined = pd.concat([df1, df2]).sort_values('T1').reset_index(drop=True)
-```
-
-## Troubleshooting
-
-### NaN Results
-If you get NaN values in your results:
-
-```python
-# Check which runs failed
-failed_mask = df['Efficiency (%)'].isna()
-print(df[failed_mask])
-
-# Common causes:
-# - Parameters outside valid range (e.g., P > critical pressure)
-# - Non-physical states (e.g., superheated liquid)
-# - Convergence failures in components
-```
-
-### CSV Column Errors
-When analyzing CSV files, ensure column names match:
-
-```python
-# Check available columns
-df = pd.read_csv('results.csv')
-print(df.columns.tolist())
-
-# Use exact column names
-sa_csv.analyze_csv('results.csv', 
-                   param_name='T1',  # must match CSV exactly
-                   output_names=['Efficiency (%)'])
-```
-
-### Memory Issues
-For very large 2D sweeps:
-
-```python
-# Instead of storing all in memory, process in chunks
-n_chunks = 5
-T1_chunks = np.array_split(np.arange(623, 873, 10), n_chunks)
-
-for i, T1_vals in enumerate(T1_chunks):
-    df_chunk = sa.double_sweep(
-        'T1', T1_vals,
-        'P1', P1_vals,
-        'Efficiency (%)', lambda m: m.Efficiency,
-        save_to=f'chunk_{i}.csv'
-    )
-```
+- [Model Operations](Model-Operations) — the attributes your lambdas read
+- [Plotting](Plotting) — single-model diagrams
+- [Exergy Analysis](Exergy-Analysis) — a better "what should I improve" metric
+- [Example ORC](Example-ORC) — a sweep that finds a genuine optimum

@@ -1,136 +1,154 @@
-**Source** and **Sink** are boundary condition components that represent mass/energy entering or leaving the system. They do not perform any thermodynamic calculations; they simply track the energy flow rate.
+# Source and Sink
 
-## Source
+`Source` and `Sink` mark the boundaries of an open system. They don't transform
+anything — they account for energy and exergy entering or leaving your model.
 
-A **source** supplies fluid to the system. The outlet state must be fully defined (including mass flow rate).
+Use them when your system is **not** a closed loop: a once-through boiler,
+a heat-recovery unit taking exhaust from somewhere else, cooling water drawn
+from a river and returned to it.
 
-### Physics
+A closed cycle needs neither.
 
-```
-Energy supply = ṁ × H
-Ex_D = 0
-```
+---
 
-### Syntax
+## Minimal example
 
 ```python
-Source(Model, ID, Out_state, Calculate=False)
+from ThermoSim import ThermodynamicModel, Source, Sink
+
+Model = ThermodynamicModel()
+Model.set_dead_state()
+
+Model.add_point('water', 'o', P=1e6, T=500, Mass_flowrate=1)
+src = Source(Model, 'Src', 'o', Calculate=True)
+print(src)
 ```
+
+```
+Src (Source):
+  Energy supply  : 2891218.30 W
+  Mass flow      : 1.0000 kg/s
+  Exergy         : 860906.6783024753
+  Solved         : True
+```
+
+A `Sink` on the same state reports the mirror image — the same energy, with
+exergy negated, because it is leaving rather than entering.
+
+---
+
+## Parameters
+
+`Source(Model, ID, Out_state, Calculate=False)`
+`Sink(Model, ID, In_state, Calculate=False)`
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `Model` | ThermodynamicModel | — | The model object |
-| `ID` | str | — | Unique component name |
-| `Out_state` | str | — | Outlet state point name (must be fully defined) |
-| `Calculate` | bool | False | Solve immediately if True |
+| `Model` | `ThermodynamicModel` | – | The model to register with |
+| `ID` | `str` | – | Your name for this boundary |
+| `Out_state` / `In_state` | `str` | – | The point where the stream enters (Source) or leaves (Sink) |
+| `Calculate` | `bool` | `False` | Solve immediately on construction |
 
-### Output Attributes
+Note the asymmetry: a `Source` names an **outlet** (it feeds the system) and a
+`Sink` names an **inlet** (the system feeds it).
 
-| Attribute | Type | Unit | Description |
-|---|---|---|---|
-| `.energy_supply` | float | W | Energy supply rate |
-| `.Ex_D` | float | — | Always 0 |
-| `.Solution_Status` | bool | — | True if solved |
+---
 
-### Example
+## Attributes
+
+| Attribute | Unit | Description |
+|---|---|---|
+| `energy_supply` | W | `ṁ·h` at the boundary state |
+| `Ex_D` | W | Exergy crossing the boundary — positive in, negative out |
+| `Solution_Status` | `bool` | `True` once solved |
+
+---
+
+## Sign convention
+
+`energy_supply` is `ṁ·h` and is positive for both. What differs is exergy: a
+source contributes `+Ex`, a sink `−Ex`.
+
+This means the two components do not cancel in `ModelSummary()`'s exergy total
+unless the stream leaves in the same state it arrived — which is exactly the
+behaviour you want, since the difference is the exergy your system consumed.
+
+Because `energy_supply` is based on absolute enthalpy, its value depends on the
+fluid's reference state and is only meaningful **as a difference** between two
+points, not on its own. Compare a source and sink pair; don't read either
+number in isolation.
+
+---
+
+## Worked example: an open cooling-water circuit
+
+River water enters at 15 °C, absorbs heat in a condenser and returns at 25 °C.
 
 ```python
-from Thermosim import ThermodynamicModel, Source
+from ThermoSim import ThermodynamicModel, Source, Sink, HeatExchanger
 
 Model = ThermodynamicModel()
 Model.set_dead_state()
 
-# Define the source outlet
-Model.add_point('water', 'FreshSteam', P=10e5, T=500, Mass_flowrate=5.0)
+Model.add_point('water', 'cw_in',  P=2e5, T=288.15, Mass_flowrate=50)
+Model.add_point('water', 'cw_out', P=2e5, T=298.15, Mass_flowrate=50)
 
-Source(Model, 'SteamSource', Out_state='FreshSteam', Calculate=True)
+src = Source(Model, 'River in',  'cw_in',  Calculate=True)
+snk = Sink  (Model, 'River out', 'cw_out', Calculate=True)
 
-print(f"Energy supply: {Model.Component['SteamSource'].energy_supply/1e6:.2f} MW")
+print(f"energy in  : {src.energy_supply/1e6:8.3f} MW")
+print(f"energy out : {snk.energy_supply/1e6:8.3f} MW")
+print(f"heat picked up : {(snk.energy_supply - src.energy_supply)/1e6:.3f} MW")
+print(f"exergy in  : {src.Ex_D/1e3:8.1f} kW")
+print(f"exergy out : {snk.Ex_D/1e3:8.1f} kW")
 ```
+
+```
+energy in  :    3.159 MW
+energy out :    5.251 MW
+heat picked up : 2.092 MW
+exergy in  :     40.8 kW
+exergy out :     -4.9 kW
+```
+
+The absolute energy figures are large and reference-dependent; their
+**difference**, 2.09 MW, is the physically meaningful quantity — the heat the
+cooling water carried away.
+
+The exergy figures are far smaller than the energy ones — 41 kW against
+3.16 MW. That gap is the point of second-law accounting: cooling water near
+ambient carries plenty of *energy* but almost no *useful work potential*.
+Note also that both boundary points need their own `Mass_flowrate`; a Source
+and a Sink are not connected to each other, so nothing propagates between them.
+
+See [Exergy Analysis](Exergy-Analysis) for how the dead state sets these
+numbers.
 
 ---
 
-## Sink
+## Common errors
 
-A **sink** receives fluid from the system. The inlet state must be fully defined (including mass flow rate).
+**`River out: Inlet mass flow rate is missing`**
+A boundary needs a flow rate to report energy or exergy, and Sources and Sinks
+are standalone — they have no partner port to inherit from. Set
+`Mass_flowrate` explicitly on every boundary point.
 
-### Physics
+**Source and Sink attached to the same point**
+Legal but meaningless — nothing happens between them. Use two distinct points.
 
-```
-Energy received = ṁ × H
-Ex_D = 0
-```
+**Energy figures look absurdly large**
+They're absolute enthalpies, which depend on the fluid's reference state.
+CoolProp puts water's `h ≈ 0` near the triple point, so any hot state gives a
+big number. Always take differences.
 
-### Syntax
-
-```python
-Sink(Model, ID, In_state, Calculate=False)
-```
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `Model` | ThermodynamicModel | — | The model object |
-| `ID` | str | — | Unique component name |
-| `In_state` | str | — | Inlet state point name (must be fully defined) |
-| `Calculate` | bool | False | Solve immediately if True |
-
-### Output Attributes
-
-| Attribute | Type | Unit | Description |
-|---|---|---|---|
-| `.energy_supply` | float | W | Energy received rate |
-| `.Ex_D` | float | — | Always 0 |
-| `.Solution_Status` | bool | — | True if solved |
-
-### Example
-
-```python
-from Thermosim import ThermodynamicModel, Sink
-
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# Define the sink inlet
-Model.add_point('water', 'Exhaust', P=1e5, T=350, Mass_flowrate=5.0)
-
-Sink(Model, 'ExhaustSink', In_state='Exhaust', Calculate=True)
-
-print(f"Energy received: {Model.Component['ExhaustSink'].energy_supply/1e6:.2f} MW")
-```
+**Using them in a closed cycle**
+A closed loop conserves its own mass and energy; adding a source and sink will
+double-count. Leave them out.
 
 ---
 
-## Complete Example (Source + Sink)
+## See also
 
-```python
-from Thermosim import ThermodynamicModel, Source, Sink, Turbine
-
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# Source: high-pressure steam
-Model.add_point('water', 'Inlet', P=80e5, T=773.15, Mass_flowrate=10)
-Source(Model, 'BoilerOut', Out_state='Inlet', Calculate=True)
-
-# Turbine
-Model.add_point('water', 'Outlet', P=0.1e5)
-Turbine(Model, 'Turbine', 'Inlet', 'Outlet', n_isen=0.85, Calculate=True)
-
-# Sink: low-pressure exhaust
-Sink(Model, 'CondenserIn', In_state='Outlet', Calculate=True)
-
-# Results
-print(f"Source energy:  {Model.Component['BoilerOut'].energy_supply/1e6:.2f} MW")
-print(f"Turbine work:   {Model.Component['Turbine'].work/1e6:.2f} MW")
-print(f"Sink energy:    {Model.Component['CondenserIn'].energy_supply/1e6:.2f} MW")
-```
-
-Output:
-
-```
-Source energy:  XX.XX MW
-Turbine work:   X.XX MW
-Sink energy:    XX.XX MW
-```
-
----
+- [Exergy Analysis](Exergy-Analysis) — the dead state and sign conventions
+- [Model Operations](Model-Operations) — how the summary aggregates components
+- [Heat Exchanger](Heat-Exchanger)

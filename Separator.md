@@ -1,174 +1,159 @@
-A **separator** (flash drum) splits a two-phase mixture into saturated vapor and saturated liquid streams at the same pressure. The inlet must be in the two-phase region (0 < Q < 1).
+# Separator
 
-## Physics
+`Separator` is a flash drum. It takes a **two-phase** inlet and splits it into
+saturated vapour and saturated liquid at the same pressure. The split follows
+directly from the inlet quality:
 
-```
-Quality = x = ṁ_vapor / ṁ_total
-ṁ_vapor = x × ṁ_in
-ṁ_liquid = (1 - x) × ṁ_in
+**ṁ_vapour = ṁ_in · Q**  and  **ṁ_liquid = ṁ_in · (1 − Q)**
 
-Vapor outlet:  Q = 1 (saturated vapor), P = P_in
-Liquid outlet: Q = 0 (saturated liquid), P = P_in
+Separation is (ideally) reversible, so `Ex_D` is essentially zero.
 
-Ex_D = Ex_in - Ex_vapor - Ex_liquid
-```
+---
 
-## Syntax
+## Minimal example
 
 ```python
-Separator(Model, ID, In_state, Out_vap_state, Out_liq_state, Calculate=False)
-```
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `Model` | ThermodynamicModel | — | The model object |
-| `ID` | str | — | Unique component name |
-| `In_state` | str | — | Inlet state point name (must be two-phase) |
-| `Out_vap_state` | str | — | Vapor outlet state point name |
-| `Out_liq_state` | str | — | Liquid outlet state point name |
-| `Calculate` | bool | False | Solve immediately if True |
-
-## Output Attributes
-
-| Attribute | Type | Unit | Description |
-|---|---|---|---|
-| `.Ex_D` | float/str | W | Exergy destruction |
-| `.Solution_Status` | bool | — | True if solved |
-| `.In` | Prop | — | Inlet state point object |
-| `.Out_vap` | Prop | — | Vapor outlet object |
-| `.Out_liq` | Prop | — | Liquid outlet object |
-
-## Cases
-
-### Case 1: Flash Separator (Two-Phase Inlet)
-
-**Most common.** Inlet is a saturated mixture; separator splits it into vapor and liquid.
-
-```python
-from Thermosim import ThermodynamicModel, Separator
+from ThermoSim import ThermodynamicModel, Separator
 
 Model = ThermodynamicModel()
 Model.set_dead_state()
 
-# Inlet: two-phase mixture at 10 bar, quality = 0.3
-Model.add_point('water', 'Mixture', P=10e5, Q=0.3, Mass_flowrate=1.0)
+Model.add_point('water', 'in', P=1e6, Q=0.4, Mass_flowrate=10)
+Model.add_point('water', 'v',  P=1e6)
+Model.add_point('water', 'l',  P=1e6)
 
-# Outlets
-Model.add_point('water', 'Vapor', P=10e5)
-Model.add_point('water', 'Liquid', P=10e5)
-
-Separator(Model, 'FlashDrum', In_state='Mixture',
-          Out_vap_state='Vapor', Out_liq_state='Liquid', Calculate=True)
-
-print(f"Vapor flow:  {Model.Point['Vapor'].Mass_flowrate:.2f} kg/s")
-print(f"Liquid flow: {Model.Point['Liquid'].Mass_flowrate:.2f} kg/s")
-print(f"Vapor T:     {Model.Point['Vapor'].T - 273.15:.2f} °C")
-print(f"Liquid T:    {Model.Point['Liquid'].T - 273.15:.2f} °C")
+sep = Separator(Model, 'Sep', 'in', 'v', 'l', Calculate=True)
+print(sep)
 ```
 
-### Case 2: After Expansion Valve (Refrigeration)
-
-Expansion valve creates two-phase mixture; separator splits it.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# After expansion valve: R134a at 2 bar, Q = 0.25
-Model.add_point('R134a', 'AfterValve', P=2e5, Q=0.25, Mass_flowrate=0.1)
-
-Model.add_point('R134a', 'Vap_out', P=2e5)
-Model.add_point('R134a', 'Liq_out', P=2e5)
-
-Separator(Model, 'Sep1', In_state='AfterValve',
-          Out_vap_state='Vap_out', Out_liq_state='Liq_out', Calculate=True)
-
-print(f"Vapor outlet: {Model.Point['Vap_out'].Mass_flowrate:.4f} kg/s")
-print(f"Liquid outlet: {Model.Point['Liq_out'].Mass_flowrate:.4f} kg/s")
 ```
-
-### Case 3: Quality Close to 0 or 1
-
-If quality is very close to 0 or 1, most flow goes to one outlet.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# Nearly all liquid (Q = 0.05)
-Model.add_point('water', 'MostlyLiq', P=5e5, Q=0.05, Mass_flowrate=2.0)
-Model.add_point('water', 'Vap', P=5e5)
-Model.add_point('water', 'Liq', P=5e5)
-
-Separator(Model, 'Sep2', In_state='MostlyLiq',
-          Out_vap_state='Vap', Out_liq_state='Liq', Calculate=True)
-
-print(f"Vapor:  {Model.Point['Vap'].Mass_flowrate:.2f} kg/s (5%)")
-print(f"Liquid: {Model.Point['Liq'].Mass_flowrate:.2f} kg/s (95%)")
-```
-
-### Case 4: Non-Two-Phase Inlet (Warning)
-
-If inlet is not two-phase (Q < 0 or Q > 1 or Q is a string), the separator issues a warning.
-
-```python
-Model = ThermodynamicModel()
-Model.set_dead_state()
-
-# Superheated vapor (not two-phase)
-Model.add_point('water', 'Superheated', P=5e5, T=500, Mass_flowrate=1.0)
-Model.add_point('water', 'Vap', P=5e5)
-Model.add_point('water', 'Liq', P=5e5)
-
-Separator(Model, 'Sep3', In_state='Superheated',
-          Out_vap_state='Vap', Out_liq_state='Liq', Calculate=True)
-# Warning: [Sep3] Inlet 'Superheated' is not two-phase (Q = Superheated (27.00 K))
-```
-
-## Print Component Data
-
-```python
-print(Model.Component['FlashDrum'])
-```
-
-Output:
-
-```
-FlashDrum (Separator):
-  Inlet flow       : 1.00 kg/s
-  Vapour outlet    : 0.30 kg/s
-  Liquid outlet    : 0.70 kg/s
-  Exergy destr.    : XXXX.XX
+Sep (Separator):
+  Inlet flow       : 10.0000 kg/s (Q=0.4000)
+  Vapor outlet     : 4.0000 kg/s
+  Liquid outlet    : 6.0000 kg/s
+  Pressure         : 10.00 bar
+  Exergy destr.    : 1.862645149230957e-09
   Solved           : True
 ```
 
-## Complete Example
+40 % quality in, 4 kg/s of saturated vapour and 6 kg/s of saturated liquid out.
+
+---
+
+## Parameters
+
+`Separator(Model, ID, In_state, Out_vap_state, Out_liq_state, Calculate=False)`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `Model` | `ThermodynamicModel` | – | The model to register with |
+| `ID` | `str` | – | Your name for this separator |
+| `In_state` | `str` | – | Point name of the two-phase inlet |
+| `Out_vap_state` | `str` | – | Point name for the saturated **vapour** outlet |
+| `Out_liq_state` | `str` | – | Point name for the saturated **liquid** outlet |
+| `Calculate` | `bool` | `False` | Solve immediately on construction |
+
+Argument order is **vapour first, then liquid**. Getting them the wrong way
+round won't raise an error — it will quietly give you a working model of the
+wrong plant, so check it.
+
+---
+
+## Attributes
+
+| Attribute | Unit | Description |
+|---|---|---|
+| `Ex_D` | W | Exergy destruction — essentially zero |
+| `In_state` | `str` | Inlet point name |
+| `Out_vap_state`, `Out_liq_state` | `str` | Outlet point names |
+| `Solution_Status` | `bool` | `True` once solved |
+
+The outlets are set to `Q=1` and `Q=0` at the inlet pressure.
+
+---
+
+## The inlet must be two-phase
+
+A flash drum has nothing to separate unless there are two phases present. The
+inlet needs **0 < Q < 1** strictly — `Q=0` and `Q=1` are saturated states with
+only one phase.
 
 ```python
-from Thermosim import ThermodynamicModel, Separator
+Model.add_point('water', 'in', P=1e6, T=500, Mass_flowrate=1)   # superheated
+Separator(Model, 'S', 'in', 'v', 'l', Calculate=True)
+```
 
-# Create model
+```
+ValueError: Separator S: the inlet is single-phase (Superheated (46.97 K))
+at 226.85 °C, 10.00 bar. A flash drum needs a two-phase inlet (0 < Q < 1).
+```
+
+> ⚠️ **Changed in 3.2.2.** Up to v3.2.1 `Prop.Q` was overwritten with a
+> descriptive string for single-phase states, so this case crashed with
+> `TypeError: '<' not supported between instances of 'float' and 'str'`
+> instead of a meaningful message. See the [Migration Guide](Migration-Guide).
+
+---
+
+## Worked example: flash separation after throttling
+
+The classic use — throttle a saturated liquid to a lower pressure, then
+separate the flash vapour from the remaining liquid.
+
+```python
+from ThermoSim import ThermodynamicModel, Expansion_valve, Separator
+
 Model = ThermodynamicModel()
 Model.set_dead_state()
 
-# Define two-phase inlet
-Model.add_point('water', 'TwoPhase', P=10e5, Q=0.4, Mass_flowrate=5.0)
+Model.add_point('water', 'hp',   P=10e5, Q=0, Mass_flowrate=1)   # sat. liquid
+Model.add_point('water', 'flash', P=2e5)                          # after valve
+Model.add_point('water', 'vap',   P=2e5)
+Model.add_point('water', 'liq',   P=2e5)
 
-# Define outlets
-Model.add_point('water', 'SatVapor', P=10e5)
-Model.add_point('water', 'SatLiquid', P=10e5)
+Expansion_valve(Model, 'TV', 'hp', 'flash', Calculate=True)
+Separator(Model, 'Flash', 'flash', 'vap', 'liq', Calculate=True)
 
-# Add separator
-Separator(Model, 'FlashSeparator', In_state='TwoPhase',
-          Out_vap_state='SatVapor', Out_liq_state='SatLiquid', Calculate=True)
-
-# Access results
-sep = Model.Component['FlashSeparator']
-print(f"Inlet flow:         {Model.Point['TwoPhase'].Mass_flowrate:.2f} kg/s")
-print(f"Vapor outlet flow:  {Model.Point['SatVapor'].Mass_flowrate:.2f} kg/s")
-print(f"Liquid outlet flow: {Model.Point['SatLiquid'].Mass_flowrate:.2f} kg/s")
-print(f"Exergy destruction: {sep.Ex_D:.2f} W")
-print(f"Both outlets at:    {Model.Point['SatVapor'].T - 273.15:.2f} °C")
+f = Model.Point['flash']
+print(f"after valve : {f.T-273.15:.2f} °C, Q = {f.Q:.4f}")
+print(f"vapour out  : {Model.Point['vap'].Mass_flowrate:.4f} kg/s")
+print(f"liquid out  : {Model.Point['liq'].Mass_flowrate:.4f} kg/s")
 ```
 
+```
+after valve : 120.21 °C, Q = 0.1171
+vapour out  : 0.1171 kg/s
+liquid out  : 0.8829 kg/s
+```
+
+Dropping saturated water from 10 bar to 2 bar flashes about 12 % of it to
+steam. The vapour fraction and the mass split are the same number, which is
+exactly what the quality means.
+
 ---
+
+## Common errors
+
+**`the inlet is single-phase (...). A flash drum needs a two-phase inlet (0 < Q < 1).`**
+See above. Throttle or heat the stream into the dome first.
+
+**`Inlet quality = 0.0000. Must be strictly between 0 and 1`**
+The inlet is exactly saturated liquid or vapour. There is no second phase to
+separate.
+
+**Warning: `Inlet quality cannot be determined because the inlet enthalpy is not set`**
+The inlet state isn't solved yet. Outlet pressures and saturated enthalpies are
+still propagated, and the mass split is deferred — usually resolved when
+`Model.Solve()` runs.
+
+**Outlets at the wrong pressure**
+Both outlets are forced to the inlet pressure. A flash drum doesn't change
+pressure; put a valve upstream if you need a drop.
+
+---
+
+## See also
+
+- [Splitter](Splitter) — splitting by fraction rather than by phase
+- [Expansion Valve](Expansion-Valve) — the usual upstream component
+- [State Points](State-Points) — `Q` and `phase`
