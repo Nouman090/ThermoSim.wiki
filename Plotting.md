@@ -183,18 +183,27 @@ pinch = 8.0000 K
 The returned `min_dT` is the number to check. It should equal your `PPT` when
 the pinch constraint did the work, and be comfortably larger when it didn't.
 
-### Resolution matters
+### Resolution no longer matters
 
-The pinch is a discretised minimum, so the answer depends on `div_N`:
+> ⚠️ **Changed in 3.2.5.** Before this version the pinch was a purely
+> discretised minimum, so the answer depended on `div_N`:
+>
+> ```python
+> plotter.plot_hex_profile('HX', div_N=50)     # used to read 9.3021 K
+> plotter.plot_hex_profile('HX', div_N=200)    # used to read 8.0000 K
+> ```
+>
+> ThermoSim now inserts the exact enthalpy of every phase-boundary crossing
+> (onset of boiling / superheating / condensation / subcooling) into the
+> profile on top of the `div_N` grid, so a phase-changing stream's true pinch
+> — which sits exactly at one of those crossings — is no longer sampled by
+> chance. Both calls above now return `7.999991 K` regardless of `div_N`.
 
-```python
-plotter.plot_hex_profile('HX', div_N=50)     # 9.3021 K
-plotter.plot_hex_profile('HX', div_N=200)    # 8.0000 K
-```
-
-The solver uses `div_N=100` internally by default. A coarse plot can miss the
-true pinch by more than a kelvin, so don't conclude your exchanger has margin
-it doesn't have — plot at 200 or more before believing a comfortable number.
+The solver uses `div_N=200` internally by default. A very coarse grid can
+still smear a *single-phase* profile's curvature slightly between plotted
+points, so prefer 200 or more for a publication-quality plot — but the
+reported `min_dT` itself is exact at any `div_N` once a phase change is
+involved.
 
 ### Checking a pinch that wasn't enforced
 
@@ -207,7 +216,7 @@ print(plotter.plot_hex_profile('HRSG'))
 ```
 
 ```
--12.904385580022222
+-13.551227231166308
 ```
 
 A **negative** minimum ΔT means the temperature profiles cross: the "cold"

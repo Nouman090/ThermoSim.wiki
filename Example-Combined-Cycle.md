@@ -120,12 +120,19 @@ HRSG (double_pipe):
   Hot  : 552.7 → 150.0 °C  mh=100.000 kg/s
   Cold : 41.9 → 500.0 °C  mc=13.044 kg/s
   Q    : 42616654.95 W
-  UA   : 552376.5941405247 W/K
-  LMTD : 77.15144957536846 K
-  Ex_D : 4266085.675113857
+  UA   : 552376.5939428271 W/K
+  LMTD : 77.15144960298113 K
+  Ex_D : 4266085.67867573
   Solved: True
-min ΔT = 15.864377597519592
+min ΔT = 15.087624846718768
 ```
+
+> ⚠️ **Changed in 3.2.5.** `min ΔT` moved from 15.86 to 15.09 K. This is a
+> 0/1-unknown exchanger — the energy balance alone closes `mc`, so `Q`,
+> `mc` and efficiency are unaffected — but the *reported* pinch used to
+> depend on how close the `div_N` grid happened to land to the feedwater's
+> saturation point. ThermoSim now inserts that crossing exactly, so this is
+> the true minimum approach, not a grid artefact.
 
 | | |
 |---|---|
@@ -136,7 +143,7 @@ min ΔT = 15.864377597519592
 | Fuel heat input | 85.47 MW |
 | Steam flow (**solved**) | 13.044 kg/s |
 | HRSG duty | 42.62 MW |
-| Pinch | 15.9 K |
+| Pinch | 15.1 K |
 
 ---
 
@@ -190,7 +197,7 @@ aggressive, more efficient-looking design:
 ```
 eta = 53.87 %      ← better!
 m_steam = 14.086 kg/s
-min ΔT = -12.904385580022222
+min ΔT = -13.551227231166308
 ```
 
 **A negative minimum ΔT means the temperature profiles cross.** Somewhere
@@ -211,19 +218,28 @@ feedwater reaches saturation — 250.4 °C at 40 bar. The gas must be at least
 really limits the design. Scanning both:
 
 ```
-P=40 bar  stack=140 °C  minΔT=  8.79   m=13.355  eta=52.37
-P=40 bar  stack=150 °C  minΔT= 15.86   m=13.044  eta=51.98    ← chosen
-P=40 bar  stack=160 °C  minΔT= 22.92   m=12.732  eta=51.58
-P=50 bar  stack=140 °C  minΔT=  3.63   m=13.407  eta=52.75
-P=60 bar  stack=140 °C  minΔT=  0.39   m=13.460  eta=53.05
-P=60 bar  stack=120 °C  minΔT=-12.90   m=14.086  eta=53.87    ← impossible
+P=40 bar  stack=140 °C  minΔT=  8.01   m=13.355  eta=52.37
+P=40 bar  stack=150 °C  minΔT= 15.09   m=13.044  eta=51.98    ← chosen
+P=40 bar  stack=160 °C  minΔT= 22.16   m=12.732  eta=51.58
+P=50 bar  stack=140 °C  minΔT=  3.40   m=13.407  eta=52.75
+P=60 bar  stack=140 °C  minΔT= -0.23   m=13.460  eta=53.05    ← impossible
+P=60 bar  stack=120 °C  minΔT=-13.55   m=14.086  eta=53.87    ← impossible
 ```
 
 Efficiency rises monotonically as you push toward the infeasible corner. **The
 best-looking design is always the one about to become impossible** — which is
 precisely why the pinch check is not optional.
 
-The chosen point trades 1.9 points of efficiency for 15.9 K of margin. A real
+> ⚠️ **Changed in 3.2.5.** The 60 bar / 140 °C row used to read `minΔT=0.39`,
+> a hair on the feasible side. That was a `div_N` grid artefact: the true
+> pinch sits exactly at the feedwater's saturation point, which the old
+> uniform grid didn't sample precisely enough to catch. ThermoSim now
+> inserts that crossing exactly, and the corrected value (−0.23 K) shows
+> this design was infeasible all along — a case the old resolution-dependent
+> check could silently miss in exactly the direction that matters (calling
+> an infeasible design feasible), not just report imprecisely.
+
+The chosen point trades 1.9 points of efficiency for 15.1 K of margin. A real
 design would tighten that, but only with a profile plot in hand.
 
 ---

@@ -19,7 +19,7 @@ print(CyclePlotter(Model).plot_hex_profile('HRSG'))
 ```
 
 ```
--12.904385580022222
+-13.551227231166308
 ```
 
 A **negative** minimum ΔT means the temperature profiles cross — the "cold"
@@ -37,8 +37,14 @@ Raise the outlet temperature of the hot stream, lower the cold-side pressure,
 or leave a second unknown so the pinch constraint actually binds. Worked
 through on [Example Combined Cycle](Example-Combined-Cycle).
 
-Note the plotted pinch depends on `div_N` — at `div_N=50` a genuine 8.0 K pinch
-reads as 9.3 K. Use 200 or more before trusting a comfortable margin.
+> ⚠️ **Changed in 3.2.5.** Before this version, the plotted pinch depended on
+> `div_N` — at `div_N=50` a genuine 8.0 K pinch could read as 9.3 K, because a
+> phase-changing stream's true pinch sits exactly at a saturation crossing
+> and a uniform `div_N` grid only landed on it by chance. ThermoSim now
+> inserts the exact enthalpy of every such crossing into the profile in
+> addition to the `div_N` grid, so the reported pinch no longer depends on
+> resolution — `div_N=10` and `div_N=5000` agree. If you're on an earlier
+> version, use `div_N=200` or more before trusting a comfortable margin.
 
 ### Everything is exactly 1 kg/s
 

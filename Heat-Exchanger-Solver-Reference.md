@@ -43,9 +43,12 @@ approach no closer than `PPT` anywhere along the exchanger:
 
 **min(ΔT) − PPT = 0**
 
-ThermoSim discretises the exchanger into `div_N` slices, builds both
-temperature profiles, and drives a root-finder on this residual. That's the
-extra equation that lets you leave a second unknown.
+ThermoSim discretises the exchanger into `div_N` slices, adds the exact
+enthalpy of any phase-boundary crossing on either stream (onset of boiling /
+superheating / condensation / subcooling — added in 3.2.5, so the pinch does
+not depend on `div_N`), builds both temperature profiles, and drives a
+root-finder on this residual. That's the extra equation that lets you leave a
+second unknown.
 
 For a third unknown, the **anchor** rule supplies one more relation — see
 [3-unknown cases](#3-unknown-cases) below.

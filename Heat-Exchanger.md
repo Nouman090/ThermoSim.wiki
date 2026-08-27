@@ -67,7 +67,7 @@ you haven't modelled.
 | `Cold_Out_state` | `str` or `None` | – | Point name for the cold outlet |
 | `Q` | `float`, optional | `None` | Heat duty, W. Supply it, or let ThermoSim derive it. |
 | `effectiveness` | `float`, optional | `None` | NTU-ε effectiveness, 0–1. Alternative to a pinch constraint. |
-| `div_N` | `int`, optional | `100` | Number of divisions in the temperature profile |
+| `div_N` | `int`, optional | `200` | Number of divisions in the temperature profile. Exact phase-boundary crossings (onset of boiling / superheating / condensation / subcooling) are always added on top of this grid — see [note](#pinch-analysis-types) below. |
 | `Calculate` | `bool` | `False` | Solve immediately on construction |
 
 Set both `Hot_*` names to `None` for a heater, or both `Cold_*` names to
@@ -159,17 +159,29 @@ print(hx)
 ```
 HX (double_pipe):
   Hot  : 146.9 → 66.9 °C  mh=2.000 kg/s
-  Cold : 26.9 → 114.4 °C  mc=13.521 kg/s
+  Cold : 26.9 → 114.2 °C  mc=13.553 kg/s
   Q    : 4965145.50 W
-  UA   : 137520.69782205005 W/K
-  LMTD : 36.10471429054599 K
-  Ex_D : 542654.4875723124
+  UA   : 137104.8123208391 W/K
+  LMTD : 36.21423216190801 K
+  Ex_D : 543853.1466137259
   Solved: True
 ```
 
 Two unknowns — the cold outlet enthalpy and the cold mass flow — were closed by
 the pinch constraint. The resulting profile touches exactly 8.0000 K at its
 closest point, which is the `PPT` you asked for.
+
+The hot inlet is 146.9 °C at 2 bar, above the ~120 °C saturation temperature
+there, and the hot outlet is 66.9 °C, below it — the hot stream condenses
+across the unit, so its true pinch sits exactly at that saturation crossing,
+not at either end.
+
+> ⚠️ **Changed in 3.2.5.** `mc` moved from 13.521 to 13.553 kg/s (and the
+> other pinch-derived values with it). ThermoSim now inserts the exact
+> enthalpy of the hot stream's saturation crossing into the profile, instead
+> of relying on the `div_N` grid to land near it. `Q` is unaffected here
+> because it comes directly from the fully-specified hot side, not from the
+> pinch constraint.
 
 Which combinations of unknowns are solvable is not arbitrary; see the
 [HEX Solver Reference](Heat-Exchanger-Solver-Reference) for the full table.
