@@ -43,13 +43,16 @@ The three cycle diagrams share a signature:
 plot_Ts_diagram(loop_points=None, fluid=None, show_dome=True,
                 show_labels=True, title='T-s Diagram', figsize=(10, 7),
                 save_csv=False, csv_path=None,
-                process_path=True, path_N=60)
+                process_path=True, path_N=60,
+                loop_labels=None, loop_colors=None)
 ```
 
 | Parameter | Default | Description |
 |---|---|---|
-| `loop_points` | `None` | Point names **in cycle order**, first repeated last to close the loop. `None` scatters every point in the model. |
-| `fluid` | `None` | Fluid for the saturation dome. Auto-detected from the first point. |
+| `loop_points` | `None` | Point names **in cycle order**, first repeated last to close the loop. `None` scatters every point in the model. Pass a **list of such lists** to plot several cycles on one diagram — see [Cascade and multi-pressure systems](#cascade-and-multi-pressure-systems). |
+| `fluid` | `None` | Fluid for the saturation dome. Auto-detected from the first point (per loop, in multi-loop mode). |
+| `loop_labels` | `None` | Explicit legend label per loop (list of str). `None` entries fall back to the auto label. |
+| `loop_colors` | `None` | Explicit color per loop (list of matplotlib color specs). `None` entries fall back to the default palette. |
 | `show_dome` | `True` | Draw the saturation dome behind the cycle |
 | `show_labels` | `True` | Annotate each point |
 | `title` | varies | Plot title |
@@ -145,6 +148,77 @@ The valve appears as a straight vertical drop, which is exactly what
 isenthalpic means, and the evaporator and condenser are horizontal lines
 inside the dome.
 
+### Cascade and multi-pressure systems
+
+> ⚠️ **New in 3.3.0.** `loop_points` used to accept only a single flat list.
+
+`loop_points` can be a **list of loops** instead of a single flat list, to
+plot several cycles on one diagram — a cascade system's two loops, or the
+high- and low-pressure loops of a dual-pressure ORC:
+
+```python
+plotter.plot_Ph_diagram([
+    ['8', '9', '1', '2', '3', '4'],    # low-temp loop (R23)
+    ['3b', '5', '6', '7'],             # high-temp loop (R404a)
+], title='Cascade Refrigeration Cycle')
+```
+
+```
+legend: ['Saturation (R23)', 'Saturation (R404a)', 'Loop 1 (R23)', 'Loop 2 (R404a)']
+```
+
+Each loop gets its own color, its own legend entry, and — because the two
+loops here use different fluids — its own saturation dome, each labeled with
+its fluid so the two domes aren't ambiguous. A loop's fluid is auto-detected
+from its own first point, not from a single global `fluid` argument, which is
+what makes this work for a cascade's mismatched refrigerants in the first
+place.
+
+Loops don't need to be point-disjoint. A cascade condenser genuinely
+couples the two cycles, so it's normal for one loop's list to end (or start)
+at the same point name the other uses for its corresponding side — write
+whichever point names your model actually uses; nothing about multi-loop
+plotting requires them to differ.
+
+**When loops share a fluid**, the auto legend label only distinguishes them
+by number:
+
+```python
+plotter.plot_Ph_diagram([
+    ['h1', 'h2', 'h3', 'h4'],   # high-pressure loop
+    ['l1', 'l2', 'l3', 'l4'],   # low-pressure loop
+])
+```
+
+```
+legend: ['Saturation', 'Loop 1 (R245fa)', 'Loop 2 (R245fa)']
+```
+
+— which tells the loops apart but not which is which, since both are
+R245fa. Name them explicitly with `loop_labels`, and override the color
+per loop with `loop_colors` if the auto palette doesn't suit:
+
+```python
+plotter.plot_Ph_diagram(
+    [['h1', 'h2', 'h3', 'h4'], ['l1', 'l2', 'l3', 'l4']],
+    loop_labels=['High-Pressure Loop', 'Low-Pressure Loop'],
+    loop_colors=['crimson', 'navy'],
+)
+```
+
+```
+legend: ['Saturation', 'High-Pressure Loop', 'Low-Pressure Loop']
+```
+
+Both lists are matched to loops by position; leave an entry as `None` to
+keep the auto label or color for just that one loop. A single flat
+`loop_points` list still works exactly as before — `loop_labels`/
+`loop_colors` accept a one-element list there too, e.g.
+`loop_labels=['My Cycle']`, overriding the plain `'Cycle'` legend entry.
+
+CSV export tags every row with a `Loop` column (1-based) so a multi-loop
+diagram's data stays distinguishable after export.
+
 ### Fluids without a dome
 
 Therminol-66 and the other incompressible fluids have no saturation dome. The
@@ -185,7 +259,7 @@ the pinch constraint did the work, and be comfortably larger when it didn't.
 
 ### Resolution no longer matters
 
-> ⚠️ **Changed in 3.2.5.** Before this version the pinch was a purely
+> ⚠️ **Changed in 3.3.0.** Before this version the pinch was a purely
 > discretised minimum, so the answer depended on `div_N`:
 >
 > ```python

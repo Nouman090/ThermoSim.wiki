@@ -45,7 +45,7 @@ approach no closer than `PPT` anywhere along the exchanger:
 
 ThermoSim discretises the exchanger into `div_N` slices, adds the exact
 enthalpy of any phase-boundary crossing on either stream (onset of boiling /
-superheating / condensation / subcooling — added in 3.2.5, so the pinch does
+superheating / condensation / subcooling — added in 3.3.0, so the pinch does
 not depend on `div_N`), builds both temperature profiles, and drives a
 root-finder on this residual. That's the extra equation that lets you leave a
 second unknown.

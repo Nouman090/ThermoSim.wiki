@@ -127,7 +127,7 @@ HRSG (double_pipe):
 min ΔT = 15.087624846718768
 ```
 
-> ⚠️ **Changed in 3.2.5.** `min ΔT` moved from 15.86 to 15.09 K. This is a
+> ⚠️ **Changed in 3.3.0.** `min ΔT` moved from 15.86 to 15.09 K. This is a
 > 0/1-unknown exchanger — the energy balance alone closes `mc`, so `Q`,
 > `mc` and efficiency are unaffected — but the *reported* pinch used to
 > depend on how close the `div_N` grid happened to land to the feedwater's
@@ -230,7 +230,7 @@ Efficiency rises monotonically as you push toward the infeasible corner. **The
 best-looking design is always the one about to become impossible** — which is
 precisely why the pinch check is not optional.
 
-> ⚠️ **Changed in 3.2.5.** The 60 bar / 140 °C row used to read `minΔT=0.39`,
+> ⚠️ **Changed in 3.3.0.** The 60 bar / 140 °C row used to read `minΔT=0.39`,
 > a hair on the feasible side. That was a `div_N` grid artefact: the true
 > pinch sits exactly at the feedwater's saturation point, which the old
 > uniform grid didn't sample precisely enough to catch. ThermoSim now

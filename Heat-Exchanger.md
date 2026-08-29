@@ -176,7 +176,7 @@ there, and the hot outlet is 66.9 °C, below it — the hot stream condenses
 across the unit, so its true pinch sits exactly at that saturation crossing,
 not at either end.
 
-> ⚠️ **Changed in 3.2.5.** `mc` moved from 13.521 to 13.553 kg/s (and the
+> ⚠️ **Changed in 3.3.0.** `mc` moved from 13.521 to 13.553 kg/s (and the
 > other pinch-derived values with it). ThermoSim now inserts the exact
 > enthalpy of the hot stream's saturation crossing into the profile, instead
 > of relying on the `div_N` grid to land near it. `Q` is unaffected here

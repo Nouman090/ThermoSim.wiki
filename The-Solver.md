@@ -55,21 +55,40 @@ which is harmless.
 
 ## Default solve order
 
-When you don't supply `custom_order`, components are attempted in this
-priority:
+When you don't supply `custom_order`, each `Solve()` iteration runs a staged
+sequence rather than one flat pass. Every stage is looped to convergence
+(re-attempting everything in it until a full round solves nothing new)
+*before the next stage is even attempted*, so a later stage never solves
+against a still-settling earlier one:
 
-1. **Pass-through** — Turbine, Pump, Compressor, Pipe, Expansion Valve
-2. **Junctions** — Splitter, Separator, Mixer
-3. **Heat exchangers** — `SimpleHEX` first, then the pinch types sorted by
-   hot-inlet temperature, hottest first
-4. **Everything else**
+1. **Pass-through + Junctions**, together, looped as one group — Turbine,
+   Pump, Compressor, Pipe, Expansion Valve, Splitter, Separator, Mixer.
+   Looping them together (not pass-through-then-junctions-once) matters for
+   chains like pump → mixer → pump, where the second pump can't solve until
+   the mixer does, which can't solve until the first pump does.
+2. **`SimpleHEX`**, looped to convergence.
+3. **Pinch-type heat exchangers** (`double_pipe`, `Condenser`,
+   `Evaporator`), solved in ascending order of *current* unknown-count —
+   every exchanger solvable with fewer unknowns is fully converged before a
+   harder one is even attempted. A HEX's unknown-count is re-evaluated every
+   pass, so resolving one exchanger can drop another's tier (e.g. a shared
+   mass flow becoming known turns a 2-unknown HEX into a 1-unknown one) and
+   it joins an earlier, already-converging round.
+4. **Everything else** (TES, custom components), looped to convergence.
 
-The logic is that pass-through components propagate states furthest with the
-least information, so running them first gives the junctions and exchangers
-something to work with.
+That whole 1→4 sequence is one `Solve()` iteration; the next iteration
+repeats it, so a HEX resolved in stage 3 that unblocks a pump back in stage 1
+is picked up on the next pass through the model.
 
-Any component that fails is skipped and retried on the next iteration, by which
-time its inputs may have arrived.
+> ⚠️ **Changed in 3.3.0.** Before this version, one flat priority list —
+> pass-through, junctions, `SimpleHEX`, other HEX sorted by *hot-inlet
+> temperature* — was attempted once per iteration, so a harder heat
+> exchanger could be attempted in the same round as an easier one still
+> waiting on upstream data, and the two categories interleaved rather than
+> the simple network settling first.
+
+Any component that fails is skipped and retried later, by which time its
+inputs may have arrived — this was already true and still is.
 
 ---
 
@@ -100,30 +119,52 @@ Model.Solve(verbose=True)
 
 ```
   solved turbine1
+  could not solve turbine2: turbine2: cannot solve — both In.H and Out.H
+      are None. Provide at least one enthalpy (or a full state) to proceed.
   solved Pump1
   solved Pump2
   solved Splitter
   could not solve Mixer: Mixer Mixer: Outlet enthalpy mismatch.
       Given: 697001.79 J/kg, Calculated: 706376.36 J/kg
-  could not solve Condenser: SimpleHEX Condenser: cannot determine the
-      heat duty. ...
+  solved turbine1
+  solved turbine2
+  solved Pump1
+  solved Pump2
+  solved Splitter
+  could not solve Mixer: Mixer Mixer: Outlet enthalpy mismatch.
+      Given: 697001.79 J/kg, Calculated: 706376.36 J/kg
+  ...                                    ← stage 1 (pass-through + junctions)
+      re-attempted until a full round adds nothing new
+  solved Condenser
   solved Boiler
-  iter 0 | 5 of 8 solved | solved this iter: ['turbine1', 'Pump1', 'Pump2',
-      'Splitter', 'Boiler']
+  iter 0 | 7 of 8 solved | solved this iter: ['turbine1', 'Pump1', 'Pump2',
+      'Splitter', 'turbine2', 'Condenser', 'Boiler']
   ...
-  iter 1 | 7 of 8 solved | solved this iter: ['turbine2', 'Condenser']
-  iter 2 | 7 of 8 solved | solved this iter: []
-Converged in 3 iterations.
+  iter 1 | 7 of 8 solved | solved this iter: []
+Converged in 2 iterations.
 ```
 
-Failures in early iterations are **normal** — the Condenser above simply
-didn't have its inlet yet, and solved fine on iteration 1. What matters is the
-final count.
+Failures in early *rounds within a stage* are **normal** — `turbine2` simply
+didn't have its inlet (from `Splitter`) yet on the first round, and solved as
+soon as `Splitter` did, still within iteration 0. What matters is the final
+count.
+
+`Mixer` never solves in this particular example — that is a genuine
+modelling error in the input, not a solver limitation. See ["Converged" does
+not mean "solved"](#converged-does-not-mean-solved) below.
 
 Without `verbose=True` the solver is silent.
 
 > ⚠️ **Changed in 3.2.2.** `Solve()` and the flow network printed
 > unconditionally, so a 50-point sensitivity sweep emitted thousands of lines.
+
+> ⚠️ **Changed in 3.3.0.** A component can now be printed as `solved` more
+> than once within a single iteration — each stage round-robins until it
+> stops making progress, so `turbine1`, `Pump1`, etc. get re-attempted
+> (harmlessly; `Cal()` is idempotent) while `Splitter` and `turbine2` are
+> still settling. This example now converges in 2 iterations instead of 3,
+> because `turbine2` and `Condenser` no longer have to wait for a whole
+> extra outer iteration to be attempted after their inputs arrive.
 
 ---
 

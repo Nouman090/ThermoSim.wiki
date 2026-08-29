@@ -273,7 +273,7 @@ plotter = CyclePlotter(Model)
 
 | Method | Returns |
 |---|---|
-| `plot_Ts_diagram(loop_points=None, fluid=None, show_dome=True, show_labels=True, title='T-s Diagram', figsize=(10,7), save_csv=False, csv_path=None, process_path=True, path_N=60)` | `fig, ax` |
+| `plot_Ts_diagram(loop_points=None, fluid=None, show_dome=True, show_labels=True, title='T-s Diagram', figsize=(10,7), save_csv=False, csv_path=None, process_path=True, path_N=60, loop_labels=None, loop_colors=None)` | `fig, ax` |
 | `plot_Ph_diagram(...)` — same signature | `fig, ax` |
 | `plot_hs_diagram(...)` — same signature | `fig, ax` |
 | `plot_hex_profile(hex_id, div_N=200, figsize=(12,5), save_csv=False, csv_path=None)` | `min_dT` (float, K) |
@@ -283,7 +283,12 @@ plotter = CyclePlotter(Model)
 | `export_all_points(csv_path=None)` | path |
 | `export_all_components(csv_path=None)` | path |
 
-`loop_points` is the cycle **in order**, first name repeated last.
+`loop_points` is the cycle **in order**, first name repeated last. Pass a
+**list of such lists** to plot several cycles on one diagram — e.g. a
+cascade system's two loops — each with its own color, legend entry, and
+saturation dome. `loop_labels` / `loop_colors` override the auto legend
+label / color per loop (list, one entry per loop; `None` entries fall back
+to the auto value). See [Plotting](Plotting#cascade-and-multi-pressure-systems).
 
 `process_path=True` (the default) traces the real process between points
 rather than joining them with straight lines: isobaric segments show their
