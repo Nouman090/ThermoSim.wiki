@@ -72,7 +72,7 @@ Model.set_dead_state()
 1 atm. Call it **before** adding points: exergy is computed when a point
 solves, so points created earlier won't see a later change. You can change the dead_state by following way.
 ```python
-M.set_dead_state(T0=298.15, P0=1.013e5)
+Model.set_dead_state(T0=298.15, P0=1.013e5)
 ```
 ---
 
