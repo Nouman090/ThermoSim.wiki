@@ -1,6 +1,6 @@
 # Installation
 
-ThermoSim needs **Python 3.8 or newer**. Everything else installs with it.
+ThermoSim needs **Python 3.9 or newer**. Everything else installs with it.
 
 ```bash
 pip install ThermoSim
@@ -14,10 +14,10 @@ print(ThermoSim.__version__)
 ```
 
 ```
-3.2.2
+3.3.0
 ```
 
-If that prints `3.2.1` or earlier, upgrade — several things documented in this
+If that prints `3.2.4` or earlier, upgrade — several things documented in this
 wiki don't work in older versions. See the
 [Migration Guide](Migration-Guide).
 
