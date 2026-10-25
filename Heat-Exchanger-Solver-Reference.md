@@ -75,13 +75,13 @@ occurs in each.
 
 ## 2-unknown cases
 
-**10 of the 15 combinations are solvable**, and solvability is the same for all
+**12 of the 15 combinations are solvable**, and solvability is the same for all
 three pinch HEX types.
 
 | # | Unknowns | Free variable | Derived from energy balance | Solvable |
 |---|---|---|---|---|
-| 1 | `H_hi, H_ho` | — | ΔH_h both unknown → Q undefined | ❌ |
-| 2 | `H_ci, H_co` | — | ΔH_c both unknown → Q undefined | ❌ |
+| 1 | `H_hi, H_ho` | `H_ho` | `H_hi = H_ho + Q_cold/mh` | ✅ |
+| 2 | `H_ci, H_co` | `H_ci` | `H_co = H_ci + Q_hot/mc` | ✅ |
 | 3 | `H_hi, mh` | `mh` | `H_hi = H_ho + Q_cold/mh` | ✅ |
 | 4 | `H_ho, mh` | `mh` | `H_ho = H_hi − Q_cold/mh` | ✅ |
 | 5 | `H_ci, mc` | `mc` | `H_ci = H_co − Q_hot/mc` | ✅ |
@@ -96,11 +96,29 @@ three pinch HEX types.
 | 14 | `H_co, mh` | `T_co` | `mh = mc(H_co−H_ci)/(H_hi−H_ho)` | ✅ |
 | 15 | `mh, mc` | — | Ratio fixed, magnitudes free | ❌ |
 
-### Why the five fail
+### Cases 1 and 2 — same-side pair
 
-**Cases 1 and 2 — same-side pair.** Both enthalpies on one side are unknown,
-so that side's ΔH is unknown, so Q cannot be evaluated from it. There is
-nothing to anchor against.
+> ⚠️ **Changed in 3.4.0.** These were rejected outright up to 3.3.0, reasoning
+> that "both enthalpies on one side are unknown, so that side's ΔH — and
+> therefore Q — is undefined." That's true taken alone, but incomplete:
+> whenever exactly these two are unknown, the *other* side is fully known by
+> definition (that's what "2 unknowns" means), so Q is already fixed from
+> it — `Q = mc·(H_co − H_ci)` for case 1, `Q = mh·(H_hi − H_ho)` for case 2.
+
+The free variable isn't derived from anything — it's searched directly,
+because it's already the exchanger's own `'cold_to_hot'` marching start
+point for its stream (`H_ho` for the hot side, `H_ci` for the cold side).
+The other corner then falls out of the temperature profile via the known
+`Q`, rather than needing a separate formula the way cases 3–14 do.
+
+This makes no assumption about *where* the pinch sits along the exchanger —
+unlike the anchor rule below, which assumes it sits exactly at one end. That
+matters whenever the unknown stream crosses its own saturation dome: the
+true pinch can then sit inside the unit, and cases 1/2 still find it
+correctly because they search the whole profile rather than anchoring an
+endpoint.
+
+### Why the three fail
 
 **Cases 8 and 9 — knowns confined to one end.** The two known enthalpies sit
 at the same physical end of the exchanger. A root can sometimes be found, but
@@ -227,12 +245,18 @@ appear as a fixed ratio, so there are infinitely many solutions (case 15).
 ## A note on the counts
 
 You may see other figures in older material. For the record, the counts are
-**10 solvable of 15** for two unknowns and **8 of 20** for three.
+**12 solvable of 15** for two unknowns (10 up to 3.3.0 — see
+[cases 1 and 2](#cases-1-and-2--same-side-pair) above) and **8 of 20** for
+three. The 3-unknown count is unaffected by the 3.4.0 change: every row that
+would reduce to case 1 or 2 fails earlier, because the anchor it would need
+has its *known* side sitting inside that same row's 3 unknowns — rows 1, 2, 5
+and 6 above reduce to cases 9/8 instead, not 1/2.
 
 The spreadsheet's own summary line reads "13 solvable, 2 always unsolvable",
 which predates cases 8, 9 and 15 being downgraded to ❌ — its per-row ✅/❌
-column, which is correct, gives 10. The module docstring in versions up to
-3.2.1 claimed "18/20" for three unknowns, which was never right.
+column, which is correct, gave 10 up to 3.3.0 and gives 12 from 3.4.0. The
+module docstring in versions up to 3.2.1 claimed "18/20" for three unknowns,
+which was never right.
 
 The code, the per-row columns and the CHANGELOG now all agree. The solvable set
 lives in one place, `HeatExchanger._SOLVABLE_2_UNKNOWN`, so it cannot drift
