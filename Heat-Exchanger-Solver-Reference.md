@@ -179,6 +179,24 @@ solved.
 > a solve fails. Most solvable rows list two valid anchors; both are tried
 > before giving up.
 
+### Rows 3, 4, 7, 8 on Evaporator / Condenser specifically
+
+> ⚠️ **Changed in 3.4.0.** The "Anchor" column for rows 3, 4, 7 and 8 lists
+> two options because `double_pipe` can use either. `Evaporator` only has
+> `H_hi↔H_co` available and `Condenser` only has `H_ho↔H_ci` — each type is
+> restricted to its own half of the diagonal, reflecting where the pinch
+> physically occurs for that type. Up to 3.3.0, an `Evaporator` solving rows
+> 3/4 (whose only anchor is `H_co→H_hi`) or a `Condenser` solving rows 7/8
+> (whose only anchor is `H_ho→H_ci`) raised `"... temperature is unknown"`
+> instead of solving, because that anchor sanity-checked the *opposite*
+> corner's temperature — which is one of the row's own three unknowns, not
+> resolved until afterward. `double_pipe` never hit this, because its other
+> listed anchor (`H_ci→H_ho` / `H_hi→H_co`) carries no such check and was
+> tried first, so the table's "8 of 20" count was correct throughout; only
+> `Evaporator`/`Condenser`'s own narrower anchor sets were artificially more
+> restrictive than `double_pipe` for these four rows. Fixed by only enforcing
+> that check when the opposite corner is already known.
+
 ---
 
 ## Algorithm
