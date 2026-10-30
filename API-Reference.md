@@ -324,9 +324,10 @@ fresh model each call, and must not call `ModelSummary()` itself.
 `outputs` maps display name → `callable(model) -> float`.
 
 `compute_sensitivity_indices` returns `sensitivity_index` (mean **elasticity**,
-`|(dY/dX)·(X/Y)|` — dimensionless, always positive), `mean_gradient` (raw
-slope, signed), `correlation`, `output_range`, `output_min`, `output_max`,
-`param_min`, `param_max`.
+`|(dY/dX)·(X/Y)|` — dimensionless, always positive), `mean_elasticity` (the
+same average, signed; new in 3.5.0), `mean_gradient` (raw slope, signed),
+`correlation`, `output_range`, `output_min`, `output_max`, `param_min`,
+`param_max`.
 
 Module-level:
 

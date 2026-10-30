@@ -68,6 +68,7 @@ you haven't modelled.
 | `Q` | `float`, optional | `None` | Heat duty, W. Supply it, or let ThermoSim derive it. |
 | `effectiveness` | `float`, optional | `None` | NTU-ε effectiveness, 0–1. Alternative to a pinch constraint. |
 | `div_N` | `int`, optional | `200` | Number of divisions in the temperature profile. Exact phase-boundary crossings (onset of boiling / superheating / condensation / subcooling) are always added on top of this grid — see [note](#pinch-analysis-types) below. |
+| `anchor_exclude_frac` | `float`, optional | `0.1` | 3-unknown solves only: width, as a fraction of the duty, of the window next to the anchored end that is left out of the pinch search. See [the solver reference](Heat-Exchanger-Solver-Reference#the-excluded-window-next-to-the-anchor). |
 | `Calculate` | `bool` | `False` | Solve immediately on construction |
 
 Set both `Hot_*` names to `None` for a heater, or both `Cold_*` names to
@@ -214,6 +215,56 @@ a real exchanger, or via a [Source](Source-and-Sink) — if you need the number.
 > ⚠️ **Changed in 3.2.2.** Earlier versions raised internally here and printed
 > raw values to stdout. If you sum `Ex_D` across components, a cold-side-only
 > exchanger contributes nothing rather than a spurious negative.
+
+---
+
+## A refused solve changes nothing
+
+> ⚠️ **Changed in 3.5.0.** `Cal()` is all-or-nothing.
+
+If an exchanger raises, the four state points and both mass flows are returned
+to exactly what they were before the call — every attribute, not only the
+enthalpies.
+
+```python
+from ThermoSim import ThermodynamicModel, HeatExchanger
+
+Model = ThermodynamicModel()
+Model.set_dead_state()
+Model.add_point('water', 'hi', P=5e5, T=403.15, Mass_flowrate=10)   # hot inlet, 130 °C
+Model.add_point('water', 'ho', P=5e5)                               # hot outlet unknown
+Model.add_point('water', 'ci', P=2e5, T=300)
+Model.add_point('water', 'co', P=2e5, T=408.15)                     # cold outlet ABOVE the hot inlet
+
+try:
+    HeatExchanger(Model, 'HX', PPT=8, HEX_type='double_pipe', HeatAdded=None,
+                  Hot_In_state='hi', Hot_Out_state='ho',
+                  Cold_In_state='ci', Cold_Out_state='co', Calculate=True)
+except ValueError as e:
+    print("refused:", str(e)[:75], "...")
+
+print("ho.Mass_flowrate after the refusal:", Model.Point['ho'].Mass_flowrate)
+```
+
+```
+refused: [HX] PPT violation at hot-inlet/cold-outlet: ΔT=-5.000 K < PPT=8.000 K. ...
+ho.Mass_flowrate after the refusal: None
+```
+
+Up to 3.4.x the same script printed `10`. Before solving, `Cal()` spreads a known
+mass flow across a stream, so the 10 kg/s given on `'hi'` was written onto
+`'ho'` — and nothing took it back out when the specification was then refused.
+The solvers also write enthalpies, mass flows and exergies into the very point
+objects stored in `Model.Point`, so a refusal part-way through (for instance
+"Heat flows the wrong way") left a negative cold-side mass flow and an exergy
+value behind.
+
+This matters most in a loop that catches the error and carries on — a parameter
+sweep, or `Model.Solve()` retrying a component on a later iteration. A refused
+attempt can no longer contaminate the next one, and when several anchors are
+tried in turn (see the [solver reference](Heat-Exchanger-Solver-Reference)) the
+second starts from the state the first started from, not from what it left
+behind.
 
 ---
 

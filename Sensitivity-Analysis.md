@@ -250,20 +250,22 @@ for p, vals in (('T1',     np.arange(623.15, 873.15, 25)),
                         plot=False)
     idx = sa.compute_sensitivity_indices(d, p, 'Efficiency (%)')
     print(f"{p:8s} S={idx['sensitivity_index']:7.4f}  "
+          f"E={idx['mean_elasticity']:+8.4f}  "
           f"grad={idx['mean_gradient']:+.4e}  "
           f"corr={idx['correlation']:+.4f}")
 ```
 
 ```
-T1        0.2715  grad=+1.2361e-02  corr=+0.9998
-eta_t     1.0076  grad=+3.9972e+01  corr=+1.0000
-P_cond    0.0719  grad=-2.2027e-04  corr=-0.9868
-P1        0.0816  grad=+3.4650e-07  corr=+0.9716
+T1       S= 0.2715  E= +0.2715  grad=+1.2361e-02  corr=+0.9998
+eta_t    S= 1.0076  E= +1.0076  grad=+3.9972e+01  corr=+1.0000
+P_cond   S= 0.0719  E= -0.0719  grad=-2.2027e-04  corr=-0.9868
+P1       S= 0.0816  E= +0.0816  grad=+3.4650e-07  corr=+0.9716
 ```
 
 | Key | Meaning |
 |---|---|
 | `sensitivity_index` | Mean **elasticity**, `\|(dY/dX)·(X/Y)\|` — "a 1 % change in the parameter moves the output by S %". Dimensionless, always positive. |
+| `mean_elasticity` | The same average **with its sign**: negative when the output falls as the parameter rises. `sensitivity_index` averages the magnitudes instead, so the two differ only in sign when the output moves one way across the whole sweep. |
 | `mean_gradient` | Raw slope, in output units per parameter unit. Carries the sign. |
 | `correlation` | Pearson correlation over the sweep |
 | `output_range`, `output_min`, `output_max` | Output span |
@@ -279,10 +281,16 @@ Boiler and condenser pressures are an order of magnitude weaker again.
 So: **spend your money on the turbine.** A point of isentropic efficiency
 returns roughly four times what a point of anything else does.
 
-Two cautions. The index is a mean of **absolute** elasticity, so it never
-tells you *direction* — `P_cond` has a strongly negative gradient (lower
+Two cautions. `sensitivity_index` is a mean of **absolute** elasticity, so it
+never tells you *direction* — `P_cond` has a strongly negative gradient (lower
 condenser pressure is better) and its index is still positive. Read
-`mean_gradient` or `correlation` for the sign.
+`mean_elasticity` for the sign in the same dimensionless units (here
+`-0.0719`: a 1 % rise in condenser pressure lowers efficiency by about 0.07 %, relative), or
+`mean_gradient` / `correlation` for the sign in raw units.
+
+Both are **local** measures — a per-1 % change evaluated between consecutive
+sweep points. For a finite change in the parameter, use the arc form
+`(dY/Y_mid)/(dX/X_mid)` rather than extrapolating the index.
 
 And elasticity is only meaningful over the range you swept. A parameter that's
 influential from 0.70 to 1.00 may be flat from 0.95 to 1.00. Quote the range
@@ -294,6 +302,10 @@ with the number.
 > parameter and could not rank anything — the one thing it exists to do. All
 > four numbers above were previously `1.0000`. Recorded values from 3.2.1 or
 > earlier carry no information; recompute them. `mean_gradient` is new.
+
+> ⚠️ **New in 3.5.0.** `mean_elasticity` — the signed counterpart of
+> `sensitivity_index`. Nothing else changed: `sensitivity_index` is still the
+> mean absolute elasticity, so every value above is unchanged.
 
 ---
 

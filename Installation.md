@@ -14,7 +14,7 @@ print(ThermoSim.__version__)
 ```
 
 ```
-3.3.0
+3.5.0
 ```
 
 If that prints `3.2.4` or earlier, upgrade — several things documented in this
@@ -37,6 +37,7 @@ pip install --upgrade ThermoSim
 | pandas | The DataFrames returned by `Point_print()` and the sweeps |
 | matplotlib | Every plot |
 | tabulate | Formatting in `ModelSummary()` |
+| SymPy | The ammonia–water (NH3H2O) property correlations |
 
 All are installed automatically. CoolProp ships pre-built wheels for the common
 platforms, so nothing needs compiling.
@@ -55,6 +56,24 @@ pip install "ThermoSim[all]"            # both
 ```
 
 Neither is needed for anything in this wiki.
+
+### Reproducing the published results
+
+The dependencies are declared without version pins, so `pip install ThermoSim`
+gets the latest of each. The versions the SoftwareX article's results were
+generated with are recorded in
+[`requirements-tested.txt`](https://github.com/Nouman090/ThermoSim/blob/main/requirements-tested.txt)
+(Python 3.13, CoolProp 8.0.0, SciPy 1.18.1, NumPy 2.5.3, pandas 3.0.5,
+matplotlib 3.11.2). To install exactly those:
+
+```bash
+pip install -r requirements-tested.txt
+```
+
+The file also lists `tespy`, used only by the cross-tool comparison in
+`benchmark/` (ThermoSim itself does not need it), and `pytest` for the tests.
+
+> ✨ **New in 3.5.0.** `requirements-tested.txt` is part of the repository.
 
 ---
 
@@ -78,11 +97,11 @@ pytest tests/ -v
 ```
 
 ```
-57 passed
+202 passed
 ```
 
-Anything less than 57 passing means something is wrong with the environment —
-usually a stale CoolProp, or a partial install. Reinstall before you start
+Anything less than all of them passing means something is wrong with the
+environment — usually a stale CoolProp, or a partial install. Reinstall before you start
 debugging your own model.
 
 ---

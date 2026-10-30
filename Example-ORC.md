@@ -28,6 +28,24 @@ See [Fluids](Fluids) for a comparison of R245fa, n-Propane and Toluene.
 
 ---
 
+## Run it as a file
+
+The complete example is in the repository as
+[`examples/geothermal_orc.py`](https://github.com/Nouman090/ThermoSim/blob/main/examples/geothermal_orc.py)
+(new in 3.5.0). It prints the energy and exergy tables and ends with:
+
+```
+working-fluid mass flow rate : 4.735 kg/s
+brine outlet temperature     : 104.78 C
+evaporator minimum approach  : 8.00 K
+net power                    : 119.4 kW
+```
+
+A test in the suite (`tests/test_example_geothermal_orc.py`) runs it and checks
+these four numbers, so they cannot drift away from the code unnoticed.
+
+---
+
 ## The script
 
 ```python
@@ -89,42 +107,42 @@ constraint supplies the second equation, and the exchanger sizes the cycle.
  ENERGY ANALYSIS
 ══════════════════════════════════════════════════
               Component       Energy
-          Pump power in 6.111710e+03
-  Evaporator heat added 1.075728e+06
-      Turbine power out 1.262013e+05
-Condenser heat rejected 9.556383e+05
-              Net power 1.200896e+05
+          Pump power in 6.074731e+03
+  Evaporator heat added 1.069219e+06
+      Turbine power out 1.254377e+05
+Condenser heat rejected 9.498561e+05
+              Net power 1.193630e+05
          Efficiency (%) 1.116357e+01
 
 ══════════════════════════════════════════════════
   EXERGY ANALYSIS
 ══════════════════════════════════════════════════
        Component  Ex_destruction
-            Pump     1451.934990
-      Evaporator    55727.187830
-         Turbine    28613.471977
-       Condenser    48191.413027
-Total Ex. destr.   133984.007824
+            Pump     1443.149936
+      Evaporator    55554.389082
+         Turbine    28440.343782
+       Condenser    47899.826869
+Total Ex. destr.   133337.709669
 ```
 
 ```
 Evaporator (Evaporator):
-  Hot  : 130.0 → 104.6 °C  mh=10.000 kg/s
-  Cold : 40.7 → 107.8 °C  mc=4.764 kg/s
-  Q    : 1075727.93 W
-  UA   : 27282.641477388705 W/K
-  LMTD : 39.429024002294184 K
-  Ex_D : 55727.18783017984
+  Hot  : 130.0 → 104.8 °C  mh=10.000 kg/s
+  Cold : 40.7 → 107.8 °C  mc=4.735 kg/s
+  Q    : 1069219.14 W
+  UA   : 27079.243265720255 W/K
+  LMTD : 39.484823625385644 K
+  Ex_D : 55554.38908191153
   Solved: True
 ```
 
 | | |
 |---|---|
 | Thermal efficiency | **11.16 %** |
-| Net power | **120.1 kW** |
-| R245fa flow (**solved**) | **4.764 kg/s** |
-| Brine outlet (**solved**) | **104.6 °C** |
-| Evaporator duty | 1075.7 kW |
+| Net power | **119.4 kW** |
+| R245fa flow (**solved**) | **4.735 kg/s** |
+| Brine outlet (**solved**) | **104.8 °C** |
+| Evaporator duty | 1069.2 kW |
 | Pinch | 8.000 K |
 
 Always confirm the pinch landed where you asked:
@@ -135,10 +153,11 @@ print(CyclePlotter(Model).plot_hex_profile('Evaporator'))
 ```
 
 ```
-8.000032523946459
+7.998947755997676
 ```
 
-Exactly `PPT`, which is what "the pinch sized the cycle" means.
+`PPT` to within the solver's tolerance (0.001 K here), which is what "the pinch
+sized the cycle" means.
 
 ---
 
@@ -161,16 +180,16 @@ print(f"second-law eff. : {Model.Net_power/ex_in*100:.2f} %")
 ```
 
 ```
-brine exergy in : 254.07 kW
-net power out   : 120.09 kW
-second-law eff. : 47.27 %
+brine exergy in : 252.70 kW
+net power out   : 119.36 kW
+second-law eff. : 47.23 %
 ```
 
 **47 % of the available work potential, captured.** That is a respectable
 machine. Quoting 11 % without this context is the most common way ORC
 performance gets misrepresented.
 
-Note the gap between energy and exergy: 1076 kW of heat carries only 254 kW of
+Note the gap between energy and exergy: 1069 kW of heat carries only 253 kW of
 work potential. Low-grade heat is abundant and nearly worthless — which is
 exactly why it's still sitting there waiting to be used.
 
@@ -240,11 +259,11 @@ for P in (8e5, 10e5, 12e5, 15e5, 18e5, 21e5, 24e5):
 
 ```
  P bar  Tsat C  m kg/s   eta %   net kW brine out C
-     8    80.6  11.441    7.87    189.5        73.0
-    10    89.7   9.433    9.13    186.0        81.8
-    12    97.7   7.488   10.08    166.5        90.9
-    15   107.8   4.764   11.16    120.1       104.6
-    18   116.5   2.001   11.97     55.0       119.2
+     8    80.6  11.423    7.87    189.2        73.0
+    10    89.7   9.390    9.13    185.1        82.0
+    12    97.7   7.484   10.08    166.5        91.0
+    15   107.8   4.735   11.16    119.4       104.8
+    18   116.5   1.986   11.97     54.6       119.3
     21  FAILED: [Evaporator] PPT violation at hot-inlet/cold-outlet: ΔT=5.768 K < PPT=
     24  FAILED: [Evaporator] PPT violation at hot-inlet/cold-outlet: ΔT=-1.108 K < PPT=
 ```
@@ -256,9 +275,9 @@ Raising the pressure raises the boiling temperature, which raises efficiency —
 but it also squeezes the temperature window between the brine and the boiling
 fluid, so less heat can be transferred before the pinch is reached. The flow
 falls from 11.4 to 2.0 kg/s, the brine leaves at 119 °C with most of its heat
-untouched, and net power collapses from 190 kW to 55 kW.
+untouched, and net power collapses from 189 kW to 55 kW.
 
-At 21 bar the cycle is impossible: boiling at 121.8 °C leaves only 8.2 K of
+At 21 bar the cycle is impossible: boiling at 124.2 °C leaves only 5.8 K of
 approach to 130 °C brine, below the 8 K pinch. ThermoSim refuses rather than
 returning a number you shouldn't trust.
 
@@ -275,10 +294,10 @@ consider a second pressure level.
 ## Where the exergy goes
 
 ```
-Evaporator  55.7 kW  (41.6 %)
-Condenser   48.2 kW  (36.0 %)
-Turbine     28.6 kW  (21.4 %)
-Pump         1.5 kW  ( 1.1 %)
+Evaporator  55.6 kW  (41.7 %)
+Condenser   47.9 kW  (35.9 %)
+Turbine     28.4 kW  (21.3 %)
+Pump         1.4 kW  ( 1.1 %)
 ```
 
 Unusually, the **heat exchangers dominate** — 78 % of the destruction, against
@@ -291,12 +310,12 @@ be negligible in a boiler at 500 °C is proportionally significant here.
 The practical implication is worth testing rather than asserting:
 
 ```
-base       PPT=8, eta_t=0.80  ->  net 120.1 kW
-PPT 8 -> 4                    ->  net 153.8 kW   (+33.8)
-eta_t 0.80 -> 0.82            ->  net 123.2 kW   (+3.2)
+base       PPT=8, eta_t=0.80  ->  net 119.4 kW
+PPT 8 -> 4                    ->  net 152.9 kW   (+33.5)
+eta_t 0.80 -> 0.82            ->  net 122.5 kW   (+3.1)
 ```
 
-Halving the pinch is worth **ten times** two points of expander efficiency.
+Halving the pinch is worth **about ten times** two points of expander efficiency.
 **In an ORC, spend on heat exchanger area before you spend on the turbine** —
 the reverse of the advice for a steam cycle, where turbine efficiency dominates
 everything (see [Sensitivity Analysis](Sensitivity-Analysis)).

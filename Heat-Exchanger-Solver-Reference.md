@@ -197,6 +197,71 @@ solved.
 > restrictive than `double_pipe` for these four rows. Fixed by only enforcing
 > that check when the opposite corner is already known.
 
+
+### The excluded window next to the anchor
+
+> ⚠️ **New in 3.5.0.** The width of this window is now the `anchor_exclude_frac`
+> parameter. It was a fixed 10 % before.
+
+An anchor sets the approach at one end of the exchanger to exactly `PPT` by
+construction (`T_co = T_hi − PPT`, say). The pinch search that follows must find
+a *second* point where the approach reaches `PPT` — so if it also counted the
+profile points right beside the anchored end, whose approach is already within a
+hair of `PPT`, it would be satisfied by the anchor itself and never look
+further. The first `anchor_exclude_frac` of the normalised duty next to the
+anchored end is therefore left out of the search.
+
+```python
+from ThermoSim import ThermodynamicModel, HeatExchanger
+
+def solve(frac):
+    Model = ThermodynamicModel()
+    Model.add_point('water', 'hi', P=2e5)                           # H_hi, mh unknown
+    Model.add_point('water', 'ho', P=2e5)                           # H_ho unknown
+    Model.add_point('water', 'ci', P=3e5, T=300, Mass_flowrate=10)
+    Model.add_point('water', 'co', P=3e5, T=340, Mass_flowrate=10)
+    return HeatExchanger(Model, 'Evap', PPT=8, HEX_type='Evaporator',
+                         HeatAdded=True,
+                         Hot_In_state='hi', Hot_Out_state='ho',
+                         Cold_In_state='ci', Cold_Out_state='co',
+                         anchor_exclude_frac=frac, Calculate=True)
+
+for frac in (0.1, 0.3):                      # 0.1 is the default
+    hx = solve(frac)
+    print(f"frac={frac}:  mh = {hx.Hot_Mass_flowrate:.5f} kg/s   "
+          f"min_dT = {hx.min_dT:.4f} K")
+```
+
+```
+frac=0.1:  mh = 9.99421 kg/s   min_dT = 8.0000 K
+frac=0.3:  mh = 9.99421 kg/s   min_dT = 8.0000 K
+```
+
+Three unknowns (`H_hi`, `H_ho`, `mh`), so the `H_co → H_hi` anchor applies and
+the window is in play; tripling its width changes nothing.
+
+It only matters in 3-unknown solves — 0, 1 and 2 unknowns have no anchor and so
+no window. The *validation* after the solve (`_check_PPT_profile`, `min_dT`) always
+uses the whole profile, window included, so a narrow window cannot hide a
+violation from the final check.
+
+The default is not a tuned constant the answer depends on. On the 3-unknown
+Evaporator reference state used by the test suite (`{H_hi, H_ho, mh}`, true
+`mh = 10` kg/s, `PPT = 8` K), the recovered flow is the same to within 10⁻⁴
+across a 15-fold range of window widths:
+
+| `anchor_exclude_frac` | Recovered `mh` [kg/s] | Relative error | `min_dT` [K] |
+|---|---|---|---|
+| 0.02 | 9.999182 | 8.2 × 10⁻⁵ | 7.9988 |
+| 0.05 | 9.999182 | 8.2 × 10⁻⁵ | 7.9988 |
+| 0.10 | 10.000025 | 2.5 × 10⁻⁶ | 8.0000 |
+| 0.20 | 10.000025 | 2.5 × 10⁻⁶ | 8.0000 |
+| 0.30 | 10.000025 | 2.5 × 10⁻⁶ | 8.0000 |
+
+Widen it if an anchored solve latches on to a point beside the anchor; narrow it
+if a real pinch sits close to the anchored end and is being skipped. For most
+exchangers there is no reason to touch it.
+
 ---
 
 ## Algorithm
@@ -275,6 +340,14 @@ which predates cases 8, 9 and 15 being downgraded to ❌ — its per-row ✅/❌
 column, which is correct, gave 10 up to 3.3.0 and gives 12 from 3.4.0. The
 module docstring in versions up to 3.2.1 claimed "18/20" for three unknowns,
 which was never right.
+
+Since 3.5.0 these tables are executed rather than only asserted:
+`tests/test_heat_exchanger_solvability_matrix.py` builds a reference state
+*forward* (all six quantities known and consistent, minimum approach equal to
+`PPT`), hides each of the 15 two-unknown and 20 three-unknown combinations in
+turn — the latter for both `Evaporator` and `Condenser` — and checks that every
+solvable one recovers the hidden quantities and every refused one raises and
+leaves the model untouched.
 
 The code, the per-row columns and the CHANGELOG now all agree. The solvable set
 lives in one place, `HeatExchanger._SOLVABLE_2_UNKNOWN`, so it cannot drift
