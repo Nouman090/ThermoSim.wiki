@@ -192,7 +192,7 @@ Which combinations of unknowns are solvable is not arbitrary; see the
 | Type | Use for | Pinch behaviour |
 |---|---|---|
 | `SimpleHEX` | Boilers, condensers and heaters where you only need the energy balance | Not enforced |
-| `double_pipe` | General counter-flow exchangers, recuperators | Full profile, both anchor directions available |
+| `double_pipe` | General counter-flow exchangers, recuperators | Full profile, both anchor directions available (see [which anchor is used](Heat-Exchanger-Solver-Reference#double_pipe-which-anchor-is-used)) |
 | `Condenser` | Hot stream condensing | Anchored at the hot-outlet end |
 | `Evaporator` | Cold stream evaporating | Anchored at the hot-inlet end |
 

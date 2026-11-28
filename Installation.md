@@ -14,7 +14,7 @@ print(ThermoSim.__version__)
 ```
 
 ```
-3.5.0
+3.5.1
 ```
 
 If that prints `3.2.4` or earlier, upgrade — several things documented in this
@@ -71,9 +71,15 @@ pip install -r requirements-tested.txt
 ```
 
 The file also lists `tespy`, used only by the cross-tool comparison in
-`benchmark/` (ThermoSim itself does not need it), and `pytest` for the tests.
+[`benchmark/`](https://github.com/Nouman090/ThermoSim/tree/v3.5.1/benchmark)
+(ThermoSim itself does not need it), and `pytest` for the tests.
 
 > ✨ **New in 3.5.0.** `requirements-tested.txt` is part of the repository.
+
+> ✨ **New in 3.5.1.** `benchmark/` is part of the repository: the scripts and
+> saved results of the TESPy comparison and the supplementary checks. Its
+> `README.md` says what each script does and where results can differ between
+> platforms. It is not installed by `pip`; clone the repository to get it.
 
 ---
 
@@ -97,7 +103,7 @@ pytest tests/ -v
 ```
 
 ```
-202 passed
+274 passed
 ```
 
 Anything less than all of them passing means something is wrong with the

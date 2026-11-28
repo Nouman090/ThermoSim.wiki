@@ -71,6 +71,52 @@ fixes the temperature at the opposite corner:
 `Condenser` at the hot-outlet end — which reflects where the pinch physically
 occurs in each.
 
+### double_pipe: which anchor is used
+
+> ⚠️ **Changed in 3.5.1.** With three unknowns, `double_pipe` no longer keeps
+> the first anchor that solves if the result falls below `PPT`.
+
+A `double_pipe` exchanger can have two admissible anchors. They are tried in a
+fixed order. If the first gives a profile whose minimum approach is below `PPT`,
+the pinch was not at that end, so the attempt is set aside and the other anchor
+is tried. If neither meets `PPT`, the first is kept and reported by the usual
+warning, or refused with `strict_pinch=True`. `Evaporator` and `Condenser` have
+only one anchor and behave as before.
+
+```python
+import warnings
+from ThermoSim import ThermodynamicModel, HeatExchanger
+
+Model = ThermodynamicModel()
+Model.set_dead_state()
+Model.add_point('water', 'hi', P=5e5)                        # brine inlet and flow unknown
+Model.add_point('water', 'ho', P=5e5, T=379.34)              # brine outlet
+Model.add_point('R245fa', 'ci', P=15e5, Mass_flowrate=4.1321)  # cold inlet unknown
+Model.add_point('R245fa', 'co', P=15e5, T=395.15, Mass_flowrate=4.1321)
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter('always')
+    hx = HeatExchanger(Model, 'HX', PPT=8, HEX_type='double_pipe', HeatAdded=None,
+                       Hot_In_state='hi', Hot_Out_state='ho',
+                       Cold_In_state='ci', Cold_Out_state='co', Calculate=True)
+
+print(f"hot inlet  {Model.Point['hi'].T - 273.15:.1f} °C, {Model.Point['hi'].Mass_flowrate:.3f} kg/s")
+print(f"cold inlet {Model.Point['ci'].T - 273.15:.1f} °C")
+print(f"minimum approach {hx.min_dT:.3f} K, {sum('pinch' in str(w.message) for w in caught)} pinch warning(s)")
+```
+
+```
+hot inlet  130.0 °C, 10.000 kg/s
+cold inlet 40.8 °C
+minimum approach 8.000 K, 0 pinch warning(s)
+```
+
+On 3.5.0 the same script returned a hot inlet of 151.8 °C at 1.637 kg/s, with a
+minimum approach of 7.634 K and a pinch warning.
+
+Where both ends admit a double pinch, the solver returns the first one that
+meets `PPT`, not both.
+
 ---
 
 ## 2-unknown cases
@@ -95,6 +141,11 @@ three pinch HEX types.
 | 13 | `H_ci, mh` | `T_ci` | `mh = mc(H_co−H_ci)/(H_hi−H_ho)` | ✅ |
 | 14 | `H_co, mh` | `T_co` | `mh = mc(H_co−H_ci)/(H_hi−H_ho)` | ✅ |
 | 15 | `mh, mc` | — | Ratio fixed, magnitudes free | ❌ |
+
+> ⚠️ **Changed in 3.5.1.** Case 7 (`H_hi, H_ci`) could fail with
+> `robust_solver: no root found`, only some of the time, when `mc/mh` was large:
+> both ends of the search bracket lay outside the hot fluid's range. The bracket
+> is now limited to that range.
 
 ### Cases 1 and 2 — same-side pair
 
@@ -348,6 +399,11 @@ Since 3.5.0 these tables are executed rather than only asserted:
 turn — the latter for both `Evaporator` and `Condenser` — and checks that every
 solvable one recovers the hidden quantities and every refused one raises and
 leaves the model untouched.
+
+> ✨ **New in 3.5.1.** The matrix runs both the two-unknown and the three-unknown
+> combinations for all three types (140 tests). For `double_pipe`, three
+> unknowns are run against a hot-end and a cold-end reference; where the solver
+> returns the other double pinch, it is checked independently with CoolProp.
 
 The code, the per-row columns and the CHANGELOG now all agree. The solvable set
 lives in one place, `HeatExchanger._SOLVABLE_2_UNKNOWN`, so it cannot drift
